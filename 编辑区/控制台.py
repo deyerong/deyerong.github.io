@@ -25,7 +25,7 @@ import threading
 import time
 import urllib.request
 import webbrowser
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs, unquote
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EDIT = os.path.join(ROOT, "编辑区")
@@ -50,17 +50,24 @@ def write_config(cfg):
 
 
 def run(cmd, cwd=None, timeout=120):
+    """执行命令。cmd 可以是字符串（走 shell）或列表（不走 shell，更安全）。"""
     try:
-        p = subprocess.run(cmd, cwd=cwd, shell=True, capture_output=True,
-                           text=True, encoding="utf-8", errors="replace",
-                           timeout=timeout)
+        if isinstance(cmd, list):
+            p = subprocess.run(cmd, cwd=cwd, capture_output=True,
+                               text=True, encoding="utf-8", errors="replace",
+                               timeout=timeout)
+        else:
+            p = subprocess.run(cmd, cwd=cwd, shell=True, capture_output=True,
+                               text=True, encoding="utf-8", errors="replace",
+                               timeout=timeout)
         return p.returncode, (p.stdout or "") + (p.stderr or "")
     except subprocess.TimeoutExpired:
         return 1, "命令超时"
 
 
 def git(*args):
-    rc, out = run("git " + " ".join(args), SITE)
+    """跑 git 命令，返回输出（去掉错误输出）。"""
+    rc, out = run(["git"] + list(args), SITE)
     return out.strip() if rc == 0 else ""
 
 
@@ -248,7 +255,19 @@ def remove_photo(payload):
 
 
 def list_sources():
-    """列出可添加的源文件（素材/ 与 新照片/ 下的图片）。"""
+    """列出可添加的源文件（素材/ 与 新照片/ 下的图片）。
+
+    已经在某个照片集里用过的源文件会被标为「已使用」但仍列出，
+    这样用户能看懂哪个原图对应哪张照片。
+    """
+    cfg = read_config()
+    used = {}
+    for col in cfg.get("照片集", []):
+        for ph in col.get("照片", []):
+            src = ph.get("源")
+            if src:
+                used[src.replace("\\", "/")] = "%s / %s" % (col.get("标题", ""), ph.get("标题", ""))
+
     out = []
     for base, label in [(os.path.join(ROOT, "新照片"), "新照片"),
                         (os.path.join(ROOT, "素材"), "素材")]:
@@ -262,8 +281,12 @@ def list_sources():
                 rel = os.path.relpath(full, ROOT).replace("\\", "/")
                 if rel.startswith("site/"):
                     continue
-                out.append({"path": rel, "label": label,
-                            "name": os.path.splitext(fn)[0]})
+                out.append({
+                    "path": rel,
+                    "label": label,
+                    "name": os.path.splitext(fn)[0],
+                    "used": used.get(rel, ""),
+                })
     return out
 
 
@@ -286,6 +309,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def log_message(self, *a):
         pass
+
+    def handle_one_request(self):
+        try:
+            super().handle_one_request()
+        except Exception:
+            self.close_connection = True
 
     def _json(self, obj, code=200):
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
@@ -328,7 +357,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
         # site 静态资源（预览用）
         if p.startswith("/site/"):
-            rel = p[len("/site/"):].replace("%2F", "/")
+            rel = unquote(p[len("/site/"):])
             full = os.path.normpath(os.path.join(SITE, *rel.split("/")))
             if not full.startswith(SITE) or not os.path.isfile(full):
                 return self._json({"ok": False}, 404)
@@ -389,8 +418,12 @@ def main():
         print("控制台页面缺失：%s" % PANEL)
         sys.exit(1)
 
-    socketserver.TCPServer.allow_reuse_address = True
-    httpd = socketserver.TCPServer(("127.0.0.1", args.port), Handler)
+    # 多线程：单线程服务器在长任务时会卡死整个面板
+    class ThreadedServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
+        daemon_threads = True
+        allow_reuse_address = True
+
+    httpd = ThreadedServer(("127.0.0.1", args.port), Handler)
     url = "http://127.0.0.1:%d/" % args.port
     print("=" * 52)
     print("  德业荣的照片墙 · 控制台")
