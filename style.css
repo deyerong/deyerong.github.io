@@ -1,0 +1,339 @@
+/* ============================================================
+   这一帧哈尔滨 · The Pinned Poster
+   方向：pinned-poster · 字体：Cabinet Grotesk (+ 中文系统黑体)
+   配色：Teal on paper · 字号五档：14 / 17 / 24 / 11vw / 12vw
+   ============================================================ */
+
+:root {
+  --bg: #f7f9f8;
+  --surface: #ebf0ee;
+  --ink: #06525c;
+  --muted: #2f737d;
+  --accent: #06525c;
+  --accent-ink: #f7f9f8;
+  --field-1: #06525c;
+  --field-1-ink: #f7f9f8;
+
+  --small: 14px;
+  --body: 17px;
+  --lead: 24px;
+  --display: 11vw;
+  --mega: 12vw;
+
+  --margin: 32px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --reel-w: 44vw;
+}
+
+@media (max-width: 980px) {
+  :root { --reel-w: 56vw; }
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: "Cabinet Grotesk", "PingFang SC", "Microsoft YaHei", "Source Han Sans SC", sans-serif;
+  font-size: var(--body);
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection { background: var(--accent); color: var(--accent-ink); }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+img { display: block; max-width: 100%; height: auto; }
+
+a { color: inherit; }
+
+/* 入场动效：仅在 JS 可用时预隐藏 */
+.js .reveal { opacity: 0; transform: translateY(22px); transition: opacity 0.7s var(--ease-out), transform 0.7s var(--ease-out); }
+.js .reveal.in { opacity: 1; transform: none; }
+
+/* ============ 导航（仅首屏） ============ */
+.nav {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px var(--margin);
+  z-index: 10;
+}
+
+.wordmark { font-weight: 800; font-size: 1.25rem; letter-spacing: -0.02em; text-decoration: none; }
+
+.nav-links { display: flex; align-items: center; gap: 28px; }
+
+.nav-links a:not(.btn) { font-size: var(--small); font-weight: 500; text-decoration: none; }
+.nav-links a:not(.btn):hover { text-decoration: underline; text-underline-offset: 4px; }
+
+.btn {
+  display: inline-block;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--small);
+  font-weight: 500;
+  text-decoration: none;
+  padding: 9px 18px;
+  transition: opacity 0.2s ease;
+}
+.btn:hover { opacity: 0.85; }
+
+/* ============ HERO：标题压胶片 ============ */
+.hero { position: relative; }
+
+.hero-run { height: 220svh; }
+
+.hero-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+
+.hero-title {
+  position: absolute;
+  top: 17svh;
+  left: 0; right: 0;
+  text-align: center;
+  font-size: var(--display);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+  z-index: 3;
+}
+
+/* 中央胶片：贯穿视口高的一竖条，随滚动过片 */
+.hero-reel {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: var(--reel-w);
+  transform: translateX(-50%);
+  z-index: 1;
+}
+
+.reel-clip { position: absolute; inset: 0; overflow: hidden; display: block; }
+
+.reel-track { display: block; position: relative; height: 100%; }
+
+.reel-track img {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  object-fit: cover;
+  top: 50%;
+  transform: translateY(-50%);
+  transition: transform 0.55s var(--ease-out);
+  will-change: transform;
+}
+
+.hero-foot {
+  position: absolute;
+  left: var(--margin);
+  bottom: 28px;
+  z-index: 3;
+}
+
+.hero-statement { font-size: var(--lead); line-height: 1.4; letter-spacing: -0.01em; }
+
+.hero-support { font-size: var(--small); color: var(--muted); margin-top: 6px; }
+
+/* ============ 作品：一张相纸，内容在换 ============ */
+.gallery { padding: 14vh var(--margin) 20vh; text-align: center; }
+
+.gallery h2 { font-size: var(--lead); font-weight: 800; letter-spacing: -0.02em; margin-bottom: 10px; }
+
+.gallery-note { font-size: var(--body); color: var(--muted); }
+
+.cf { margin-top: 9vh; }
+
+.cf-frame {
+  position: relative;
+  width: min(42vw, 600px);
+  aspect-ratio: 4 / 5;
+  margin: 0 auto;
+  overflow: hidden;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.cf-frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.cf-frame img.on { opacity: 1; }
+
+.cf-captions { position: relative; height: 1.4em; margin-top: 16px; font-size: var(--small); }
+
+.cf-captions span { position: absolute; left: 0; right: 0; opacity: 0; transition: opacity 0.4s ease; }
+.cf-captions span.on { opacity: 1; }
+
+/* ============ 关于：标题钉住，照片走两侧通道 ============ */
+.about-run { position: relative; height: 190svh; }
+
+.about-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+
+.about-title {
+  font-size: var(--display);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+}
+
+.about-flow {
+  position: relative;
+  z-index: 3;
+  margin-top: -100svh;
+  display: flex;
+  flex-direction: column;
+  gap: 15svh;
+  padding: 5svh 0 8svh;
+}
+
+.portrait { width: 30vw; }
+.portrait.pa { margin-left: 4%; }
+.portrait.pb { margin-left: auto; margin-right: 4%; }
+
+.portrait img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+
+.p-name { margin-top: 14px; font-size: var(--body); font-weight: 800; }
+.p-role { font-size: var(--small); color: var(--muted); margin-top: 2px; }
+.p-bio { margin-top: 10px; font-size: var(--body); line-height: 1.55; max-width: 280px; }
+
+/* ============ 联系：整版深青收尾 ============ */
+.contact {
+  position: relative;
+  min-height: 100svh;
+  background: var(--field-1);
+  color: var(--field-1-ink);
+  padding: 24px var(--margin);
+  display: flex;
+  flex-direction: column;
+}
+
+.contact-lead { font-size: var(--lead); max-width: 30em; }
+
+.contact-handle {
+  display: block;
+  margin: auto 0;
+  font-size: var(--mega);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+  width: fit-content;
+  transition: color 0.25s ease;
+}
+
+.contact-handle:hover { color: #ffffff; text-decoration: underline; text-decoration-thickness: 0.04em; text-underline-offset: 0.1em; }
+
+.contact-name {
+  font-size: var(--display);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.contact-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  font-size: var(--small);
+  line-height: 1.7;
+  margin-top: 18px;
+}
+
+.contact-meta a { text-decoration: none; }
+.contact-meta a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+.contact-fine { margin-top: 6px; font-size: var(--small); color: rgba(247, 249, 248, 0.72); }
+
+/* ============ 手机端 ============ */
+@media (max-width: 760px) {
+  :root { --margin: 16px; --reel-w: 100%; }
+
+  .nav { padding: 16px var(--margin); }
+  .nav-links a:not(.btn) { display: none; }
+
+  .hero-run { height: 220svh; }
+
+  .hero-title {
+    position: static;
+    margin: 70px auto 0;
+    font-size: 13vw;
+  }
+
+  .hero-reel {
+    position: relative;
+    left: auto;
+    right: auto;
+    top: auto;
+    bottom: auto;
+    transform: none;
+    width: 100%;
+    height: 44svh;
+    margin-top: 24px;
+  }
+
+  .hero-foot { position: static; padding: 0 var(--margin) 24px; }
+
+  .hero-statement { font-size: var(--body); }
+  .hero-support { margin-top: 8px; }
+
+  .gallery { padding: 14vh var(--margin) 16vh; }
+
+  .cf-frame { width: 72vw; }
+
+  .about-run { height: auto; }
+
+  .about-stage { position: static; height: auto; justify-content: flex-start; padding: 56px var(--margin) 8px; }
+
+  .about-title { font-size: 17vw; }
+
+  .about-flow {
+    margin-top: 0;
+    padding: 24px var(--margin) 10svh;
+    gap: 48px;
+  }
+
+  .portrait { width: 78%; }
+  .portrait.pa { margin-left: 0; }
+  .portrait.pb { margin-left: auto; margin-right: 0; }
+
+  .contact-handle { font-size: 15vw; }
+  .contact-name { font-size: 13vw; white-space: normal; }
+}
+
+/* ============ 动效降级 ============ */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+
+  .js .reveal { opacity: 1; transform: none; transition: none; }
+  .reel-track img { transition: none; }
+  .cf-frame img, .cf-captions span { transition: none; }
+}
