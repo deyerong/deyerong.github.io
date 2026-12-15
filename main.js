@@ -11,8 +11,6 @@
 
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  document.documentElement.classList.add("booted");
-
   /* ---------- 1. 视图切换（作品集 / 关于我） ---------- */
   var tabs = [].slice.call(document.querySelectorAll(".tab"));
   var views = [].slice.call(document.querySelectorAll(".view"));
@@ -25,7 +23,6 @@
     });
     views.forEach(function (v) { v.classList.toggle("is-on", v.id === name); });
     window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
-    observeAll();
   }
 
   tabs.forEach(function (tab) {
@@ -147,7 +144,6 @@
       }
     });
 
-    observeAll();
   }
 
   gmItems.forEach(function (item) {
@@ -176,7 +172,6 @@
       banner.setAttribute("aria-expanded", open ? "true" : "false");
       if (document.body.dataset.layout === "banner") body.hidden = !open;
       if (ctaText) ctaText.textContent = open ? "收起" : "展开全部 " + total + " 张";
-      if (open) observeAll();
     }
 
     banner.addEventListener("click", function (e) {
@@ -303,44 +298,8 @@
     if (t && t.nodeName === "IMG") e.preventDefault();
   });
 
-  /* ---------- 6. 入场序列 ---------- */
-  var io = null;
-
-  function observeAll() {
-    var sel = ".view.is-on .page-title, .view.is-on .page-lede, .view.is-on .page-meta, " +
-               ".view.is-on .banner-title, .view.is-on .banner-sub, .view.is-on .banner-strip, " +
-               ".view.is-on .banner-cta, .view.is-on .card";
-    if (!("IntersectionObserver" in window)) {
-      [].slice.call(document.querySelectorAll(sel)).forEach(function (el) { el.classList.add("in"); });
-      return;
-    }
-    var targets = [].slice.call(document.querySelectorAll(sel));
-    targets.forEach(function (el, i) {
-      el.classList.remove("in");
-      el.style.transitionDelay = Math.min(8, i % 8) * 70 + "ms";
-    });
-    if (io) io.disconnect();
-    io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) {
-          en.target.classList.add("in");
-          io.unobserve(en.target);
-        }
-      });
-    }, { threshold: 0.06, rootMargin: "0px 0px 120px 0px" });
-    targets.forEach(function (el) { io.observe(el); });
-  }
-
   /* ---------- 初始化 ---------- */
   applyLayout("banner");
-
-  if (reduced) {
-    [].slice.call(document.querySelectorAll(".page-title, .page-lede, .page-meta, .banner-title, .banner-sub, .banner-strip, .banner-cta, .card")).forEach(function (el) {
-      el.classList.add("in");
-    });
-  } else {
-    observeAll();
-  }
 
   /* 直接带 hash 打开时切到对应视图 */
   var initial = (location.hash || "").replace("#", "");

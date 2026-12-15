@@ -462,6 +462,7 @@ main { position: relative; z-index: 2; }
 
 /* ---------- 展开后的相纸网格 ---------- */
 .collection-body { padding-top: var(--sp-5); }
+.collection-body:not([hidden]) .card { animation-play-state: running; }
 .collection-body[hidden] { display: none; }
 
 .cards {
@@ -828,31 +829,32 @@ body[data-layout="detail"] .card-meta { display: block; }
   color: var(--color-muted);
 }
 
-/* ---------- 入场序列 ---------- */
-.js .page-title,
-.js .page-lede,
-.js .page-meta,
-.js .banner-title,
-.js .banner-sub,
-.js .banner-strip,
-.js .banner-cta,
-.js .card { opacity: 0; transform: translateY(26px); }
-
-.js .page-title.in,
-.js .page-lede.in,
-.js .page-meta.in,
-.js .banner-title.in,
-.js .banner-sub.in,
-.js .banner-strip.in,
-.js .banner-cta.in,
-.js .card.in {
-  opacity: 1;
-  transform: none;
-  transition: opacity var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out);
+/* ---------- 入场序列 ----------
+   纯 CSS 动画自播：不依赖 JS 加 class，脚本失效时内容照常可见 */
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(26px); }
+  to { opacity: 1; transform: none; }
 }
 
-.js .banner-strip.in { transform: none; }
-.js .card.in { transform: rotate(var(--rot, 0deg)); }
+.js .page-title { animation: riseIn var(--dur-slow) var(--ease-out) both; }
+.js .page-lede { animation: riseIn var(--dur-slow) var(--ease-out) 80ms both; }
+.js .page-meta { animation: riseIn var(--dur-slow) var(--ease-out) 150ms both; }
+.js .banner-title { animation: riseIn var(--dur-slow) var(--ease-out) 120ms both; }
+.js .banner-sub { animation: riseIn var(--dur-slow) var(--ease-out) 190ms both; }
+.js .banner-strip { animation: riseIn var(--dur-slow) var(--ease-out) 240ms both; }
+.js .banner-cta { animation: riseIn var(--dur-slow) var(--ease-out) 310ms both; }
+
+/* 相纸展开时逐张落位 */
+.js .card {
+  opacity: 1;
+  animation: cardIn var(--dur-slow) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(24px) rotate(var(--rot, 0deg)); }
+  to { opacity: 1; transform: rotate(var(--rot, 0deg)); }
+}
 
 /* ---------- 手机端 ---------- */
 @media (max-width: 980px) {
@@ -915,7 +917,7 @@ body[data-layout="detail"] .card-meta { display: block; }
   .js .banner-sub,
   .js .banner-strip,
   .js .banner-cta,
-  .js .card { opacity: 1; transform: none; transition: none; }
+  .js .card { opacity: 1; transform: none; transition: none; animation: none; }
 
   .banner-strip-track { animation: none; }
   .card, .card img, .card::before, .lb-figure img, .tab::after, .banner-strip img { transition: none !important; }
