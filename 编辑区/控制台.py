@@ -1,0 +1,413 @@
+# -*- coding: utf-8 -*-
+"""
+德业荣的照片墙 · 可视化控制台
+------------------------------------------------
+本地启动一个网页面板，双击 打开控制台.bat 即可。
+面板能做的：
+  · 看站点状态（git 改动、线上是否已同步、当前帧数）
+  · 可视化编辑每张照片的标题 / 题材 / 说明 / 时间 / 器材
+  · 拖拽新照片进来，自动加入照片集
+  · 一键预览 / 一键发布上线，实时看日志
+
+用法： python 编辑区/控制台.py [--port 8890]
+"""
+import argparse
+import hashlib
+import http.server
+import json
+import os
+import re
+import shutil
+import socketserver
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+import webbrowser
+from urllib.parse import urlparse, parse_qs
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+EDIT = os.path.join(ROOT, "编辑区")
+SITE = os.path.join(ROOT, "site")
+CONFIG = os.path.join(EDIT, "站点配置.json")
+PANEL = os.path.join(EDIT, "控制台.html")
+LIVE = "https://deyerong.github.io/"
+
+BUILD_SCRIPT = os.path.join(EDIT, "生成网页.py")
+
+
+# ============================================================ 工具
+
+def read_config():
+    with open(CONFIG, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def write_config(cfg):
+    with open(CONFIG, "w", encoding="utf-8") as f:
+        json.dump(cfg, f, ensure_ascii=False, indent=2)
+
+
+def run(cmd, cwd=None, timeout=120):
+    try:
+        p = subprocess.run(cmd, cwd=cwd, shell=True, capture_output=True,
+                           text=True, encoding="utf-8", errors="replace",
+                           timeout=timeout)
+        return p.returncode, (p.stdout or "") + (p.stderr or "")
+    except subprocess.TimeoutExpired:
+        return 1, "命令超时"
+
+
+def git(*args):
+    rc, out = run("git " + " ".join(args), SITE)
+    return out.strip() if rc == 0 else ""
+
+
+# ============================================================ 状态
+
+def status():
+    cfg = read_config()
+    total = sum(len(c.get("照片", [])) for c in cfg.get("照片集", []))
+
+    # git 状态
+    branch = git("rev-parse", "--abbrev-ref", "HEAD") or "?"
+    head = git("log", "-1", "--pretty=format:%h %s") or "?"
+    changed = git("status", "--porcelain")
+    n_changed = len([x for x in changed.splitlines() if x.strip()])
+
+    # 线上同步状态
+    live = {"ok": False, "version": None, "note": ""}
+    try:
+        html = urllib.request.urlopen(LIVE, timeout=8).read().decode("utf-8", "ignore")
+        m = re.search(r"style\.([0-9a-f]{8})\.css", html)
+        live["ok"] = True
+        live["version"] = m.group(1) if m else None
+    except Exception as e:
+        live["note"] = str(e)
+
+    # 本地将要发布的版本
+    css_path = None
+    for f in os.listdir(SITE) if os.path.isdir(SITE) else []:
+        if re.fullmatch(r"style\.[0-9a-f]{8}\.css", f):
+            css_path = os.path.join(SITE, f)
+    local_version = os.path.basename(css_path).split(".")[1] if css_path else None
+
+    synced = bool(live["version"] and local_version == live["version"])
+
+    return {
+        "branch": branch,
+        "head": head,
+        "changed": n_changed,
+        "total": total,
+        "collections": [{"id": c.get("id"), "title": c.get("标题"), "n": len(c.get("照片", []))}
+                        for c in cfg.get("照片集", [])],
+        "live": live,
+        "localVersion": local_version,
+        "synced": synced,
+        "site": SITE,
+        "edit": EDIT,
+    }
+
+
+# ============================================================ 构建 / 发布
+
+_job_lock = threading.Lock()
+_job_state = {"running": False, "stage": "", "logs": [], "result": ""}
+
+
+def _log(line):
+    with _job_lock:
+        _job_state["logs"].append(line)
+        if len(_job_state["logs"]) > 400:
+            del _job_state["logs"][:200]
+
+
+def build_and_publish(publish=True):
+    """跑生成脚本；publish=True 时再提交推送并等上线。"""
+    with _job_lock:
+        if _job_state["running"]:
+            return {"ok": False, "msg": "已有任务在运行"}
+        _job_state.update({"running": True, "stage": "构建中", "logs": [], "result": ""})
+
+    try:
+        args = [sys.executable, BUILD_SCRIPT, "--publish" if publish else "--preview"]
+        _log("$ python 生成网页.py " + ("--publish" if publish else "--preview"))
+        p = subprocess.Popen(args, cwd=ROOT, stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, text=True,
+                             encoding="utf-8", errors="replace", bufsize=1)
+        for line in p.stdout:
+            line = line.rstrip()
+            if line:
+                _log(line)
+                if "等待站点更新" in line:
+                    with _job_lock:
+                        _job_state["stage"] = "等待 GitHub Pages 更新"
+                elif "[3/4]" in line:
+                    with _job_lock:
+                        _job_state["stage"] = "提交并推送"
+        p.wait()
+
+        ok = p.returncode == 0
+        with _job_lock:
+            _job_state["result"] = "完成" if ok else "失败（退出码 %s）" % p.returncode
+            _job_state["stage"] = "完成" if ok else "出错"
+        return {"ok": ok}
+    except Exception as e:
+        _log("异常：%s" % e)
+        with _job_lock:
+            _job_state["running"] = False
+            _job_state["stage"] = "出错"
+            _job_state["result"] = str(e)
+        return {"ok": False, "msg": str(e)}
+    finally:
+        with _job_lock:
+            _job_state["running"] = False
+
+
+def job_state():
+    with _job_lock:
+        return dict(_job_state)
+
+
+# ============================================================ 照片管理
+
+def save_photo_meta(payload):
+    """保存某张照片的元信息。"""
+    cfg = read_config()
+    cid = payload.get("collection")
+    fname = payload.get("file")
+    found = False
+    for col in cfg.get("照片集", []):
+        if col.get("id") != cid:
+            continue
+        for ph in col.get("照片", []):
+            if ph.get("文件") != fname:
+                continue
+            for k in ("标题", "题材", "说明", "时间", "器材", "alt"):
+                if k in payload:
+                    ph[k] = payload[k]
+            found = True
+    if not found:
+        return {"ok": False, "msg": "没找到这张照片"}
+    write_config(cfg)
+    return {"ok": True}
+
+
+def add_photo(payload):
+    """把一张新照片加入照片集（原图存 素材/ 或 新照片/）。"""
+    cfg = read_config()
+    cid = payload.get("collection")
+    src = payload.get("source")   # 相对于项目的路径
+
+    if not src or not os.path.isfile(os.path.join(ROOT, src)):
+        return {"ok": False, "msg": "找不到原图：%s" % src}
+
+    base = os.path.splitext(os.path.basename(src))[0]
+    safe = re.sub(r"[^\w\-一-鿿]", "_", base)
+    fname = "%s.jpg" % safe
+    i = 1
+    while any(ph.get("文件") == fname
+               for c in cfg.get("照片集", []) for ph in c.get("照片", [])):
+        fname = "%s-%d.jpg" % (safe, i)
+        i += 1
+
+    target_col = None
+    for col in cfg.get("照片集", []):
+        if col.get("id") == cid:
+            target_col = col
+    if not target_col:
+        return {"ok": False, "msg": "没找到照片集 %s" % cid}
+
+    target_col.setdefault("照片", []).append({
+        "文件": fname,
+        "源": src.replace("\\", "/"),
+        "裁切": payload.get("mode", "fit"),
+        "比例": payload.get("ratio", "4:5"),
+        "横": 0.5, "纵": 0.5,
+        "主图宽": 1200, "卡片宽": 1200,
+        "标题": payload.get("title") or base,
+        "题材": payload.get("group") or "未分类",
+        "说明": payload.get("desc") or "",
+        "时间": "", "器材": "",
+    })
+    write_config(cfg)
+    return {"ok": True, "file": fname}
+
+
+def remove_photo(payload):
+    cfg = read_config()
+    cid = payload.get("collection")
+    fname = payload.get("file")
+    for col in cfg.get("照片集", []):
+        if col.get("id") != cid:
+            continue
+        col["照片"] = [ph for ph in col.get("照片", []) if ph.get("文件") != fname]
+    write_config(cfg)
+    return {"ok": True}
+
+
+def list_sources():
+    """列出可添加的源文件（素材/ 与 新照片/ 下的图片）。"""
+    out = []
+    for base, label in [(os.path.join(ROOT, "新照片"), "新照片"),
+                        (os.path.join(ROOT, "素材"), "素材")]:
+        if not os.path.isdir(base):
+            continue
+        for dirpath, _, files in os.walk(base):
+            for fn in sorted(files):
+                if not fn.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
+                    continue
+                full = os.path.join(dirpath, fn)
+                rel = os.path.relpath(full, ROOT).replace("\\", "/")
+                if rel.startswith("site/"):
+                    continue
+                out.append({"path": rel, "label": label,
+                            "name": os.path.splitext(fn)[0]})
+    return out
+
+
+def preview_assets():
+    """给前端用的缩略图：返回 site/cards 下现有图的可访问路径。"""
+    cards = []
+    cdir = os.path.join(SITE, "cards")
+    if os.path.isdir(cdir):
+        for fn in sorted(os.listdir(cdir)):
+            if fn.lower().endswith(".jpg"):
+                cards.append(fn)
+    return cards
+
+
+# ============================================================ HTTP
+
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def __init__(self, *a, **kw):
+        super().__init__(*a, directory=EDIT, **kw)
+
+    def log_message(self, *a):
+        pass
+
+    def _json(self, obj, code=200):
+        body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        u = urlparse(self.path)
+        p = u.path
+
+        if p == "/api/status":
+            return self._json(status())
+
+        if p == "/api/job":
+            return self._json(job_state())
+
+        if p == "/api/sources":
+            return self._json({"items": list_sources()})
+
+        if p == "/api/preview":
+            return self._json({"cards": preview_assets()})
+
+        if p == "/api/config":
+            return self._json(read_config())
+
+        if p == "/" or p == "/index.html":
+            if not os.path.isfile(PANEL):
+                return self._json({"ok": False, "msg": "控制台页面缺失"}, 404)
+            body = open(PANEL, "rb").read()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            return self.wfile.write(body)
+
+        # site 静态资源（预览用）
+        if p.startswith("/site/"):
+            rel = p[len("/site/"):].replace("%2F", "/")
+            full = os.path.normpath(os.path.join(SITE, *rel.split("/")))
+            if not full.startswith(SITE) or not os.path.isfile(full):
+                return self._json({"ok": False}, 404)
+            ext = os.path.splitext(full)[1].lower()
+            types = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
+                     ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+                     ".html": "text/html; charset=utf-8", ".svg": "image/svg+xml"}
+            body = open(full, "rb").read()
+            self.send_response(200)
+            self.send_header("Content-Type", types.get(ext, "application/octet-stream"))
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            return self.wfile.write(body)
+
+        return super().do_GET()
+
+    def do_POST(self):
+        u = urlparse(self.path)
+        length = int(self.headers.get("Content-Length") or 0)
+        raw = self.rfile.read(length) if length else b"{}"
+        try:
+            payload = json.loads(raw.decode("utf-8") or "{}")
+        except Exception:
+            payload = {}
+
+        if u.path == "/api/build":
+            threading.Thread(target=build_and_publish, args=(False,), daemon=True).start()
+            return self._json({"ok": True, "msg": "已开始构建"})
+
+        if u.path == "/api/publish":
+            threading.Thread(target=build_and_publish, args=(True,), daemon=True).start()
+            return self._json({"ok": True, "msg": "已开始发布"})
+
+        if u.path == "/api/save-meta":
+            return self._json(save_photo_meta(payload))
+
+        if u.path == "/api/add-photo":
+            return self._json(add_photo(payload))
+
+        if u.path == "/api/remove-photo":
+            return self._json(remove_photo(payload))
+
+        if u.path == "/api/open-site":
+            webbrowser.open(LIVE)
+            return self._json({"ok": True})
+
+        return self._json({"ok": False, "msg": "未知接口"}, 404)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--port", type=int, default=8890)
+    ap.add_argument("--no-open", action="store_true")
+    args = ap.parse_args()
+
+    if not os.path.isfile(PANEL):
+        print("控制台页面缺失：%s" % PANEL)
+        sys.exit(1)
+
+    socketserver.TCPServer.allow_reuse_address = True
+    httpd = socketserver.TCPServer(("127.0.0.1", args.port), Handler)
+    url = "http://127.0.0.1:%d/" % args.port
+    print("=" * 52)
+    print("  德业荣的照片墙 · 控制台")
+    print("=" * 52)
+    print("  面板地址：%s" % url)
+    print("  站点地址：%s" % LIVE)
+    print("  关闭这个黑窗口就退出控制台")
+    print("=" * 52)
+    if not args.no_open:
+        threading.Timer(0.8, lambda: webbrowser.open(url)).start()
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        print("\n控制台已退出")
+    finally:
+        httpd.server_close()
+
+
+if __name__ == "__main__":
+    main()

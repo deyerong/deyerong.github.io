@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>德业荣的照片墙 · 控制台</title>
+<style>
+  :root {
+    --bg: #100f0e;
+    --panel: #191715;
+    --panel-2: #201d1a;
+    --line: rgba(240, 236, 228, 0.12);
+    --line-soft: rgba(240, 236, 228, 0.07);
+    --text: #f0ede7;
+    --muted: #9a9289;
+    --paper: #dedcd6;
+    --paper-ink: #17130f;
+    --good: #7fb069;
+    --warn: #d9a441;
+    --bad: #d15b47;
+    --r: 4px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font: 15px/1.6 "PingFang SC", "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  code, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+
+  /* ---------- 顶栏 ---------- */
+  header {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; gap: 18px;
+    padding: 14px 26px;
+    background: rgba(16, 15, 14, 0.93);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  .logo { display: flex; align-items: center; gap: 11px; font-weight: 700; letter-spacing: .02em; }
+  .logo-mark {
+    width: 26px; height: 26px; display: grid;
+    grid-template-columns: 1fr 1fr; gap: 3px; padding: 4px;
+    border: 1px solid var(--line); border-radius: var(--r);
+  }
+  .logo-mark i { background: var(--text); opacity: .8; display: block; }
+  .logo small { color: var(--muted); font-weight: 400; font-size: 12px; letter-spacing: .16em; }
+
+  .state-chips { display: flex; gap: 8px; margin-left: auto; align-items: center; flex-wrap: wrap; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 6px 13px; border-radius: 999px;
+    background: var(--panel-2); border: 1px solid var(--line);
+    font-size: 13px; color: var(--muted);
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex: none; }
+  .dot.good { background: var(--good); }
+  .dot.warn { background: var(--warn); }
+  .dot.bad  { background: var(--bad); }
+  .dot.busy { background: var(--warn); animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .3 } }
+
+  /* ---------- 布局 ---------- */
+  main { display: grid; grid-template-columns: 1fr 400px; gap: 0; align-items: start; }
+  .col-main { padding: 26px; min-width: 0; }
+  .col-side {
+    position: sticky; top: 57px; align-self: start;
+    height: calc(100vh - 57px); overflow-y: auto;
+    padding: 26px 22px 40px; border-left: 1px solid var(--line);
+    background: var(--panel);
+  }
+  @media (max-width: 1080px) {
+    main { grid-template-columns: 1fr; }
+    .col-side { position: static; height: auto; border-left: 0; border-top: 1px solid var(--line); }
+  }
+
+  h2.sec {
+    font-size: 12px; letter-spacing: .2em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 14px; font-weight: 600;
+  }
+  .block { margin-bottom: 34px; }
+
+  /* ---------- 照片网格 ---------- */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 20px; }
+  .shot {
+    background: var(--paper); color: var(--paper-ink);
+    border-radius: var(--r); overflow: hidden;
+    display: flex; flex-direction: column;
+    cursor: pointer; transition: transform .18s ease, box-shadow .18s ease;
+    position: relative;
+  }
+  .shot:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(0,0,0,.55); }
+  .shot.sel { outline: 2px solid var(--warn); outline-offset: 2px; }
+  .shot-img { background: #0a0908; display: grid; place-items: center; min-height: 120px; }
+  .shot-img img { display: block; width: 100%; height: auto; max-height: 260px; object-fit: contain; }
+  .shot-meta { padding: 10px 12px 12px; }
+  .shot-title { font-weight: 700; font-size: 14px; }
+  .shot-group { font-size: 12px; opacity: .6; margin-top: 2px; }
+  .shot-badge {
+    position: absolute; top: 8px; left: 8px;
+    background: rgba(10,9,8,.82); color: var(--text);
+    font-size: 11px; padding: 3px 8px; border-radius: 999px;
+  }
+  .shot-del {
+    position: absolute; top: 6px; right: 6px;
+    width: 24px; height: 24px; border-radius: 50%;
+    background: rgba(10,9,8,.82); color: var(--text);
+    border: 0; cursor: pointer; font-size: 15px; line-height: 1;
+    opacity: 0; transition: opacity .15s;
+  }
+  .shot:hover .shot-del { opacity: 1; }
+  .shot-del:hover { background: var(--bad); }
+
+  /* ---------- 编辑表单 ---------- */
+  .field { margin-bottom: 13px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; letter-spacing: .06em; }
+  .field input, .field textarea, .field select {
+    width: 100%; padding: 9px 11px;
+    background: var(--panel-2); border: 1px solid var(--line);
+    border-radius: var(--r); color: var(--text);
+    font: inherit; font-size: 14px;
+  }
+  .field textarea { resize: vertical; min-height: 68px; line-height: 1.6; }
+  .field input:focus, .field textarea:focus, .field select:focus {
+    outline: none; border-color: rgba(240,236,228,.34);
+  }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* ---------- 按钮 ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 11px 17px; border-radius: var(--r);
+    border: 1px solid var(--line); background: var(--panel-2);
+    color: var(--text); font: inherit; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: background .15s, border-color .15s, transform .1s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: #2a2622; border-color: rgba(240,236,228,.28); }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.primary { background: var(--paper); color: var(--paper-ink); border-color: var(--paper); }
+  .btn.primary:hover { background: #eeece7; }
+  .btn.block { width: 100%; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* ---------- 日志 ---------- */
+  .log {
+    margin-top: 12px; max-height: 210px; overflow-y: auto;
+    background: #0b0a09; border: 1px solid var(--line-soft); border-radius: var(--r);
+    padding: 11px 13px; font-size: 12px; line-height: 1.75;
+    white-space: pre-wrap; word-break: break-all; color: #b9b2a8;
+  }
+  .log:empty::after { content: "暂无日志"; color: var(--muted); }
+
+  /* ---------- 提示 ---------- */
+  .toast {
+    position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%) translateY(80px);
+    background: var(--paper); color: var(--paper-ink);
+    padding: 11px 22px; border-radius: var(--r); font-weight: 600; font-size: 14px;
+    box-shadow: 0 14px 40px rgba(0,0,0,.6);
+    transition: transform .28s cubic-bezier(.16,1,.3,1); z-index: 100;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.err { background: var(--bad); color: #fff; }
+
+  .hint { font-size: 13px; color: var(--muted); line-height: 1.7; }
+  .empty { padding: 44px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--r); }
+  .divider { height: 1px; background: var(--line-soft); margin: 26px 0; }
+
+  .tag-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tag {
+    padding: 5px 12px; border-radius: 999px; font-size: 13px;
+    background: var(--panel-2); border: 1px solid var(--line); cursor: pointer;
+  }
+  .tag.on { background: var(--paper); color: var(--paper-ink); border-color: var(--paper); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-mark"><i></i><i></i><i></i><i></i></span>
+    德业荣的照片墙 <small>控制台</small>
+  </div>
+  <div class="state-chips" id="chips"></div>
+</header>
+
+<main>
+  <div class="col-main">
+    <div class="block">
+      <h2 class="sec">照片集</h2>
+      <div class="tag-row" id="collTabs"></div>
+      <div class="grid" id="grid"></div>
+    </div>
+
+    <div class="block">
+      <h2 class="sec">添加照片</h2>
+      <div class="hint" style="margin-bottom:12px">
+        把图片放进 <code>新照片/</code> 文件夹后，在这里选一下就能加入当前照片集。
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>选择原图</label>
+          <select id="srcSel"></select>
+        </div>
+        <div class="field">
+          <label>加入照片集</label>
+          <select id="addColl"></select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>标题</label>
+          <input id="addTitle" placeholder="例：白鲸侧游">
+        </div>
+        <div class="field">
+          <label>题材（用于组图分组）</label>
+          <input id="addGroup" placeholder="例：白鲸">
+        </div>
+      </div>
+      <div class="field">
+        <label>画面处理</label>
+        <select id="addMode">
+          <option value="fit">完整保留画面（成片作品用，不会切掉角标）</option>
+          <option value="fill">按比例裁切（原始照片用）</option>
+        </select>
+      </div>
+      <button class="btn" id="btnAdd">加入照片集</button>
+    </div>
+  </div>
+
+  <div class="col-side">
+    <div class="block">
+      <h2 class="sec">站点状态</h2>
+      <div id="statusBox"></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="block">
+      <h2 class="sec">编辑选中照片</h2>
+      <div id="editor">
+        <p class="hint">点左边任意一张照片，这里就能改它的标题、题材、说明、时间和器材。</p>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="block">
+      <h2 class="sec">发布</h2>
+      <div class="btn-row">
+        <button class="btn" id="btnBuild">本地构建</button>
+        <button class="btn" id="btnPreview">预览</button>
+      </div>
+      <button class="btn primary block" id="btnPublish" style="margin-top:10px">发布上线</button>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const api = async (path, data) => {
+  const r = await fetch(path, data ? {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  } : {});
+  return r.json();
+};
+
+let STATE = { cfg: null, coll: null, sel: null, cards: [], sources: [] };
+
+function toast(msg, err) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (err ? ' err' : '');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.className = 'toast', 2600);
+}
+
+/* ---------------- 状态 ---------------- */
+async function refresh() {
+  const s = await api('/api/status');
+  renderChips(s);
+  renderStatus(s);
+}
+
+function renderChips(s) {
+  const chips = [];
+  chips.push(`<span class="chip"><span class="dot ${s.synced ? 'good' : 'warn'}"></span>
+    ${s.synced ? '线上已是最新' : '有改动待发布'}</span>`);
+  chips.push(`<span class="chip"><span class="dot"></span>${s.total} 帧</span>`);
+  if (s.changed > 0) chips.push(`<span class="chip"><span class="dot warn"></span>${s.changed} 个文件待提交</span>`);
+  $('#chips').innerHTML = chips.join('');
+}
+
+function renderStatus(s) {
+  const rows = [
+    ['线上地址', `<a href="${s.live ? 'https://deyerong.github.io/' : '#'}" target="_blank"
+        style="color:var(--text)">deyerong.github.io</a>`],
+    ['线上版本', s.live.version || '读取失败'],
+    ['本地版本', s.localVersion || '—'],
+    ['分支', s.branch],
+    ['最近提交', `<span class="mono" style="font-size:12px">${s.head}</span>`],
+    ['照片集', s.collections.map(c => `${c.title}（${c.n}）`).join(' · ')],
+  ];
+  $('#statusBox').innerHTML = rows.map(([k, v]) =>
+    `<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;
+       border-bottom:1px solid var(--line-soft);font-size:13px">
+       <span style="color:var(--muted)">${k}</span>
+       <span style="text-align:right">${v}</span>
+     </div>`).join('');
+}
+
+/* ---------------- 照片集与网格 ---------------- */
+async function loadConfig() {
+  STATE.cfg = await api('/api/config');
+  const src = await api('/api/sources');
+  STATE.sources = src.items;
+  const prev = await api('/api/preview');
+  STATE.cards = prev.cards;
+
+  if (!STATE.coll || !STATE.cfg.照片集.some(c => c.id === STATE.coll))
+    STATE.coll = STATE.cfg.照片集[0]?.id;
+
+  renderTabs();
+  renderGrid();
+  renderSources();
+}
+
+function renderTabs() {
+  $('#collTabs').innerHTML = STATE.cfg.照片集.map(c =>
+    `<div class="tag ${c.id === STATE.coll ? 'on' : ''}" data-c="${c.id}">
+      ${c.标题} <span style="opacity:.6">${c.照片.length}</span></div>`).join('');
+  $('#collTabs').querySelectorAll('.tag').forEach(el =>
+    el.onclick = () => { STATE.coll = el.dataset.c; STATE.sel = null; renderTabs(); renderGrid(); renderEditor(); });
+}
+
+function currentColl() {
+  return STATE.cfg.照片集.find(c => c.id === STATE.coll);
+}
+
+function renderGrid() {
+  const col = currentColl();
+  if (!col) return;
+  const g = $('#grid');
+  if (!col.照片.length) {
+    g.innerHTML = '<div class="empty" style="grid-column:1/-1">这个照片集还没有照片</div>';
+    return;
+  }
+  g.innerHTML = col.照片.map(p => {
+    const card = STATE.cards.find(c => c === p.文件);
+    const img = card ? `<img src="/site/cards/${card}" alt="">`
+                     : `<div style="padding:40px;color:#666;font-size:12px">待生成</div>`;
+    return `<div class="shot ${STATE.sel === p.文件 ? 'sel' : ''}" data-f="${p.文件}">
+      <button class="shot-del" data-del="${p.文件}" title="从照片集移除">×</button>
+      <span class="shot-badge">${p.题材 || '未分类'}</span>
+      <div class="shot-img">${img}</div>
+      <div class="shot-meta">
+        <div class="shot-title">${p.标题 || '（无标题）'}</div>
+        <div class="shot-group">${p.时间 || '时间未知'}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  g.querySelectorAll('.shot').forEach(el => {
+    el.onclick = e => {
+      if (e.target.dataset.del) return;
+      STATE.sel = el.dataset.f;
+      renderGrid();
+      renderEditor();
+    };
+  });
+  g.querySelectorAll('.shot-del').forEach(el => {
+    el.onclick = async e => {
+      e.stopPropagation();
+      const f = el.dataset.del;
+      if (!confirm(`确定把《${f}》从照片集里移除？（不会删除原图）`)) return;
+      await api('/api/remove-photo', { collection: STATE.coll, file: f });
+      toast('已移除');
+      await loadConfig(); await refresh();
+    };
+  });
+}
+
+/* ---------------- 编辑器 ---------------- */
+function renderEditor() {
+  const col = currentColl();
+  const p = col?.照片.find(x => x.文件 === STATE.sel);
+  if (!p) {
+    $('#editor').innerHTML = '<p class="hint">点左边任意一张照片，这里就能改它的标题、题材、说明、时间和器材。</p>';
+    return;
+  }
+  const groups = [...new Set(col.照片.map(x => x.题材).filter(Boolean))];
+  $('#editor').innerHTML = `
+    <div class="field"><label>文件名</label>
+      <input value="${p.文件}" disabled style="opacity:.5"></div>
+    <div class="field"><label>标题</label>
+      <input id="eTitle" value="${(p.标题 || '').replace(/"/g, '&quot;')}"></div>
+    <div class="row2">
+      <div class="field"><label>题材</label>
+        <input id="eGroup" list="gList" value="${(p.题材 || '').replace(/"/g, '&quot;')}">
+        <datalist id="gList">${groups.map(g => `<option value="${g}">`).join('')}</datalist></div>
+      <div class="field"><label>时间</label>
+        <input id="eTime" value="${(p.时间 || '').replace(/"/g, '&quot;')}"></div>
+    </div>
+    <div class="field"><label>器材</label>
+      <input id="eDev" value="${(p.器材 || '').replace(/"/g, '&quot;')}"></div>
+    <div class="field"><label>说明</label>
+      <textarea id="eDesc">${p.说明 || ''}</textarea></div>
+    <button class="btn primary block" id="btnSave">保存</button>
+    <p class="hint" style="margin-top:9px">保存后点右侧「发布上线」即可更新到网上。</p>`;
+
+  $('#btnSave').onclick = async () => {
+    const r = await api('/api/save-meta', {
+      collection: STATE.coll, file: p.文件,
+      标题: $('#eTitle').value, 题材: $('#eGroup').value,
+      时间: $('#eTime').value, 器材: $('#eDev').value,
+      说明: $('#eDesc').value
+    });
+    if (r.ok) { toast('已保存'); await loadConfig(); await refresh(); }
+    else toast(r.msg || '保存失败', true);
+  };
+}
+
+/* ---------------- 添加照片 ---------------- */
+function renderSources() {
+  const sel = $('#srcSel');
+  if (!STATE.sources.length) {
+    sel.innerHTML = '<option>新照片/ 文件夹是空的</option>';
+    return;
+  }
+  sel.innerHTML = STATE.sources.map(s =>
+    `<option value="${s.path}">${s.label} / ${s.name}</option>`).join('');
+  const colls = STATE.cfg.照片集.map(c => `<option value="${c.id}">${c.标题}</option>`).join('');
+  $('#addColl').innerHTML = colls;
+}
+
+/* ---------------- 日志轮询 ---------------- */
+async function pollJob() {
+  const j = await api('/api/job');
+  $('#log').textContent = j.logs.join('\n');
+  $('#log').scrollTop = $('#log').scrollHeight;
+  const btns = ['#btnBuild', '#btnPublish', '#btnPreview'];
+  btns.forEach(b => $(b).disabled = j.running);
+  if (j.running) {
+    const chips = $('#chips');
+    if (!chips.querySelector('.busy')) {
+      chips.insertAdjacentHTML('afterbegin',
+        `<span class="chip"><span class="dot busy"></span>${j.stage}</span>`);
+    }
+  } else {
+    const b = chips.querySelector('.busy');
+    if (b) b.remove();
+    if (j.result) { refresh(); }
+  }
+}
+
+/* ---------------- 动作 ---------------- */
+$('#btnAdd').onclick = async () => {
+  const src = $('#srcSel').value;
+  if (!src || src.includes('文件夹是空的')) { toast('先往 新照片/ 里放几张图', true); return; }
+  const r = await api('/api/add-photo', {
+    collection: $('#addColl').value, source: src,
+    title: $('#addTitle').value, group: $('#addGroup').value,
+    mode: $('#addMode').value
+  });
+  if (r.ok) { toast(`已加入《${r.file}》`); $('#addTitle').value = ''; $('#addGroup').value = ''; await loadConfig(); }
+  else toast(r.msg || '添加失败', true);
+};
+
+$('#btnBuild').onclick = async () => {
+  const r = await api('/api/build');
+  toast(r.msg || '已开始');
+};
+
+$('#btnPublish').onclick = async () => {
+  const r = await api('/api/publish');
+  toast(r.msg || '已开始发布');
+};
+
+$('#btnPreview').onclick = () => {
+  window.open('/site/index.html', '_blank');
+};
+
+(async function init() {
+  await loadConfig();
+  await refresh();
+  setInterval(pollJob, 900);
+})();
+</script>
+</body>
+</html>

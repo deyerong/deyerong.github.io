@@ -52,15 +52,35 @@ def read_config():
 
 
 def resolve_source(src):
-    """把配置里的『源』解析成绝对路径。找不到返回 None。"""
+    """把配置里的『源』解析成绝对路径。找不到返回 None。
+
+    支持的写法（按顺序尝试）：
+      1) 绝对路径
+      2) 相对项目根目录（编辑区的上一级）
+      3) 相对项目根的 素材/ 目录
+      4) 相对项目根的 新照片/ 目录
+      5) 相对编辑区目录（编辑区/新照片/…）
+    """
     if not src:
         return None
-    src = src.replace("\\", "/")
-    if src.startswith("新照片/"):
-        p = os.path.join(EDIT, *src.split("/"))
+    src = src.replace("\\", "/").strip()
+
+    cands = []
+    if os.path.isabs(src):
+        cands.append(src)
     else:
-        p = os.path.join(ROOT, *src.split("/"))
-    return p if os.path.isfile(p) else None
+        parts = src.split("/")
+        cands.append(os.path.join(ROOT, *parts))
+        cands.append(os.path.join(ROOT, "素材", *parts))
+        cands.append(os.path.join(ROOT, "新照片", *parts))
+        cands.append(os.path.join(EDIT, *parts))
+        cands.append(os.path.join(EDIT, "新照片", *parts))
+
+    for p in cands:
+        p = os.path.normpath(p)
+        if os.path.isfile(p):
+            return p
+    return None
 
 
 def exif_info(path):
