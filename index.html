@@ -4,107 +4,109 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>这一帧哈尔滨 · deyerong 摄影集</title>
-<meta name="description" content="一部 vivo X500 手机，一整个极地公园的蓝。deyerong 的个人摄影集与自我介绍。">
+<meta name="description" content="12 张照片，2026 年 12 月的哈尔滨极地公园·海洋馆。一部 vivo X500 拍下的白鲸、火烈鸟与馆里的其他住客。">
 <meta property="og:title" content="这一帧哈尔滨 · deyerong 摄影集">
-<meta property="og:description" content="一部 vivo X500 手机，一整个极地公园的蓝。">
+<meta property="og:description" content="12 张照片，2026 年 12 月的哈尔滨极地公园·海洋馆。">
 <meta property="og:image" content="https://deyerong.github.io/hero-1.jpg">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2306525c'/%3E%3Cpath d='M6 11V6h5M21 6h5v5M26 21v5h-5M11 26H6v-5' stroke='%23f7f9f8' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230d0c0b'/%3E%3Crect x='8' y='6' width='16' height='16' fill='%23f1ede4'/%3E%3Ccircle cx='16' cy='13' r='4' fill='%23e0603a'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://api.fontshare.com">
 <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
-<link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@400,500,800&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="hero-1.jpg">
+<link href="https://api.fontshare.com/v2/css?f[]=playfair-display@500,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <script>document.documentElement.classList.add('js')</script>
+<noscript><style>.view{display:block!important}</style></noscript>
 </head>
 <body>
 
-<!-- ============ HERO：大标题压住过片的胶片 ============ -->
-<section class="hero" id="top">
-  <header class="nav">
-    <a class="wordmark" href="#top">这一帧</a>
-    <nav class="nav-links" aria-label="站点导航">
-      <a href="#work">作品</a>
-      <a href="#about">关于</a>
-      <a href="#contact">联系</a>
-      <a class="btn" href="https://github.com/deyerong" target="_blank" rel="noopener">GitHub</a>
-    </nav>
-  </header>
+<div class="grain" aria-hidden="true"></div>
+<div class="atmosphere" aria-hidden="true"></div>
 
-  <div class="hero-run" id="heroRun">
-    <div class="hero-stage">
-      <h1 class="hero-title">这一帧哈尔滨</h1>
-      <div class="hero-reel">
-        <span class="reel-clip">
-          <span class="reel-track" id="reelTrack">
-            <img src="hero-1.jpg" alt="两只白鲸与潜水员在蓝色的水中" width="1600" height="900" fetchpriority="high">
-            <img src="hero-2.jpg" alt="白鲸游到驯养师身边" width="1600" height="900">
-            <img src="hero-3.jpg" alt="驯养师张开手臂，两条白鲸分列两侧" width="1600" height="900">
-            <img src="hero-4.jpg" alt="白鲸亲了一下潜水员" width="1600" height="900">
-          </span>
-        </span>
+<!-- ============ 固定顶栏：视图切换 ============ -->
+<header class="topbar">
+  <a class="brand" href="#work">这一帧<span>哈尔滨</span></a>
+
+  <nav class="tabs" aria-label="视图切换">
+    <button type="button" class="tab is-on" data-view="work" aria-selected="true" aria-controls="work">作品集</button>
+    <button type="button" class="tab" data-view="about" aria-selected="false" aria-controls="about">关于我</button>
+  </nav>
+
+  <a class="toplink" href="https://github.com/deyerong" target="_blank" rel="noopener">GitHub<span aria-hidden="true">↗</span></a>
+</header>
+
+<main>
+
+  <!-- ============ 作品集 ============ -->
+  <section class="view view-work is-on" id="work" aria-label="作品集">
+    <div class="masthead">
+      <h1 class="masthead-title">这一帧<br>哈尔滨</h1>
+      <div class="masthead-side">
+        <p class="lede">2026 年 12 月，哈尔滨极地公园·海洋馆。一部 vivo X500 拍下的白鲸、火烈鸟，和馆里其他几位住客。</p>
+        <dl class="facts">
+          <div class="fact"><dt>拍摄</dt><dd>12.03 – 12.05</dd></div>
+          <div class="fact"><dt>设备</dt><dd>vivo X500 | ZEISS</dd></div>
+          <div class="fact"><dt>数量</dt><dd>12 帧</dd></div>
+        </dl>
+        <a class="cta" href="#grid">看这 12 帧<span aria-hidden="true">↓</span></a>
       </div>
-      <div class="hero-foot">
-        <p class="hero-statement">白鲸游过头顶的时候，快门把它停在这一帧。</p>
-        <p class="hero-support">deyerong 的手机摄影集 · vivo X500 | ZEISS · 哈尔滨极地公园·海洋馆</p>
+    </div>
+
+    <ul class="grid" id="grid">
+      <li class="polaroid" data-src="hero-1.jpg" data-cap="白鲸与驯养师"><figure><img src="hero-1.jpg" alt="两条白鲸分列驯养师两侧" width="1600" height="900" loading="eager"><figcaption><span class="cap-title">白鲸与驯养师</span></figcaption></figure></li>
+      <li class="polaroid" data-src="g7.jpg" data-cap="珊瑚缸"><figure><img src="g7.jpg" alt="蓝光下的珊瑚礁展缸与游鱼" width="1200" height="1500" loading="lazy"><figcaption><span class="cap-title">珊瑚缸</span></figcaption></figure></li>
+      <li class="polaroid" data-src="hero-3.jpg" data-cap="两条白鲸"><figure><img src="hero-3.jpg" alt="驯养师张开手臂，两条白鲸分列两侧" width="1600" height="900" loading="lazy"><figcaption><span class="cap-title">两条白鲸</span></figcaption></figure></li>
+      <li class="polaroid" data-src="g1.jpg" data-cap="火烈鸟湾"><figure><img src="g1.jpg" alt="火烈鸟低头掠过水面" width="1200" height="1500" loading="lazy"><figcaption><span class="cap-title">火烈鸟湾</span></figcaption></figure></li>
+
+      <li class="polaroid" data-src="hero-2.jpg" data-cap="靠近"><figure><img src="hero-2.jpg" alt="白鲸游到驯养师身边" width="1600" height="900" loading="lazy"><figcaption><span class="cap-title">靠近</span></figcaption></figure></li>
+      <li class="polaroid" data-src="g5.jpg" data-cap="狮子"><figure><img src="g5.jpg" alt="狮子趴在石地上打盹" width="1200" height="1500" loading="lazy"><figcaption><span class="cap-title">狮子</span></figcaption></figure></li>
+      <li class="polaroid" data-src="hero-4.jpg" data-cap="碰了一下"><figure><img src="hero-4.jpg" alt="白鲸亲了一下潜水员" width="1600" height="900" loading="lazy"><figcaption><span class="cap-title">碰了一下</span></figcaption></figure></li>
+      <li class="polaroid" data-src="g4.jpg" data-cap="水豚"><figure><img src="g4.jpg" alt="水豚低头吃草" width="1200" height="1500" loading="lazy"><figcaption><span class="cap-title">水豚</span></figcaption></figure></li>
+
+      <li class="polaroid" data-src="g2.jpg" data-cap="獴群"><figure><img src="g2.jpg" alt="两只獴并排站在石台上" width="1200" height="1500" loading="lazy"><figcaption><span class="cap-title">獴群</span></figcaption></figure></li>
+      <li class="polaroid" data-src="g6.jpg" data-cap="舷窗"><figure><img src="g6.jpg" alt="孩子隔着舷窗看水族箱" width="1200" height="1500" loading="lazy"><figcaption><span class="cap-title">舷窗</span></figcaption></figure></li>
+      <li class="polaroid" data-src="g3.jpg" data-cap="喂食时间"><figure><img src="g3.jpg" alt="浣熊站在喂食管旁" width="1200" height="1500" loading="lazy"><figcaption><span class="cap-title">喂食时间</span></figcaption></figure></li>
+      <li class="polaroid" data-src="about-2.jpg" data-cap="深蓝"><figure><img src="about-2.jpg" alt="潜水员与白鲸同游" width="1200" height="1500" loading="lazy"><figcaption><span class="cap-title">深蓝</span></figcaption></figure></li>
+    </ul>
+
+    <p class="page-foot">全部照片由 deyerong 使用手机拍摄，未经后期合成 · 站点托管于 GitHub Pages</p>
+  </section>
+
+  <!-- ============ 关于我 ============ -->
+  <section class="view view-about" id="about" aria-label="关于我">
+    <div class="about-grid">
+      <figure class="about-photo">
+        <img src="about-1.jpg" alt="deyerong 站在蓝色的墙前面" width="1200" height="1500" loading="lazy">
+        <figcaption>2026.12 · 极地公园</figcaption>
+      </figure>
+
+      <div class="about-body">
+        <h2 class="about-title">关于我</h2>
+        <p class="about-lead">白天在实验室和球场之间，其余时间在取景框后面。</p>
+        <p class="about-text">我叫 deyerong，黑龙江科技大学材料学院大二学生，打棒球，拍照只用手机。这 12 张照片来自同一个下午的两趟馆：白鲸在深蓝色的水里绕着驯养师游，火烈鸟低头找吃的，狮子在石头上睡到不打算起来。</p>
+        <p class="about-text">摄影对我来说不是另一件正事，是把普通的一天多留一份证据。</p>
+
+        <dl class="about-facts">
+          <div class="afact"><dt>身份</dt><dd>材料学院 · 大二 · 棒球投手</dd></div>
+          <div class="afact"><dt>器材</dt><dd>vivo X500 | ZEISS</dd></div>
+          <div class="afact"><dt>常去</dt><dd>哈尔滨极地公园·海洋馆</dd></div>
+          <div class="afact"><dt>代码</dt><dd><a href="https://github.com/deyerong" target="_blank" rel="noopener">github.com/deyerong ↗</a></dd></div>
+        </dl>
       </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<!-- ============ 作品：一张相纸，内容在换 ============ -->
-<section class="gallery" id="work">
-  <h2>极地公园的蓝色时刻</h2>
-  <p class="gallery-note">同一座馆，两天，一部手机。2026 年 12 月，哈尔滨极地公园·海洋馆。</p>
-  <div class="cf" id="crossfade">
-    <div class="cf-frame" id="cfFrame" tabindex="0" role="button" aria-label="点击切换下一张照片">
-      <img class="on" src="g1.jpg" alt="火烈鸟低头掠过水面" width="1200" height="1500">
-      <img src="g2.jpg" alt="两只獴并排站在石台上" width="1200" height="1500">
-      <img src="g3.jpg" alt="浣熊站在喂食管旁" width="1200" height="1500">
-      <img src="g4.jpg" alt="水豚低头吃草" width="1200" height="1500">
-      <img src="g5.jpg" alt="狮子趴在石地上打盹" width="1200" height="1500">
-      <img src="g6.jpg" alt="孩子隔着舷窗看水族箱" width="1200" height="1500">
-      <img src="g7.jpg" alt="幽蓝灯光下的冰雕" width="1200" height="1500">
-    </div>
-    <div class="cf-captions" aria-hidden="true">
-      <span class="on">火烈鸟</span><span>獴</span><span>浣熊</span><span>水豚</span><span>狮子</span><span>舷窗</span><span>冰雕</span>
-    </div>
-  </div>
-</section>
+</main>
 
-<!-- ============ 关于我：标题钉住，照片从两侧经过 ============ -->
-<section class="about" id="about">
-  <div class="about-run">
-    <div class="about-stage">
-      <h2 class="about-title">关于我</h2>
-    </div>
-    <div class="about-flow">
-      <article class="portrait pa">
-        <img src="about-1.jpg" alt="deyerong 站在蓝色的墙前面" width="1200" height="1500">
-        <p class="p-name">deyerong</p>
-        <p class="p-role">材料学院大二 · 棒球投手 · 手机摄影</p>
-        <p class="p-bio">白天在实验室和球场之间，其余时间在取景框后面。</p>
-      </article>
-      <article class="portrait pb">
-        <img src="about-2.jpg" alt="潜水员与白鲸同游" width="1200" height="1500">
-        <p class="p-name">白鲸</p>
-        <p class="p-role">本站出镜最多的模特</p>
-        <p class="p-bio">海洋剧场的常驻演员，蓝色是它的主场。</p>
-      </article>
-    </div>
-  </div>
-</section>
-
-<!-- ============ 联系：整版反色，handle 即标题 ============ -->
-<section class="contact" id="contact">
-  <p class="contact-lead">合作、交流，或者只是想聊聊这张照片。</p>
-  <a class="contact-handle" href="https://github.com/deyerong" target="_blank" rel="noopener">@deyerong</a>
-  <p class="contact-name" aria-hidden="true">这一帧哈尔滨</p>
-  <div class="contact-meta">
-    <p>哈尔滨 · 中国<br>vivo X500 | ZEISS</p>
-    <p><a href="https://github.com/deyerong" target="_blank" rel="noopener">github.com/deyerong</a></p>
-  </div>
-  <p class="contact-fine">© 2026 deyerong · 托管于 GitHub Pages · 无后期合成</p>
-</section>
+<!-- ============ 灯箱 ============ -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="照片查看" hidden>
+  <button type="button" class="lb-close" id="lbClose" aria-label="关闭">×</button>
+  <button type="button" class="lb-nav lb-prev" id="lbPrev" aria-label="上一张">‹</button>
+  <figure class="lb-figure">
+    <img id="lbImg" alt="">
+    <figcaption id="lbCap"></figcaption>
+  </figure>
+  <button type="button" class="lb-nav lb-next" id="lbNext" aria-label="下一张">›</button>
+  <p class="lb-count" id="lbCount" aria-live="polite"></p>
+</div>
 
 <script src="main.js"></script>
 </body>
