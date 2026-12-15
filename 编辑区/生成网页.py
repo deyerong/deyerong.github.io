@@ -503,6 +503,41 @@ def wait_live(css_name, timeout=300):
     return False
 
 
+def cleanup_outputs(cfg):
+    """删除配置里已不存在的旧产物，避免仓库里堆积无用文件。
+
+    注意：关于我的人像（about-*.jpg）不参与照片集，不生成 cards/thumbs 版本。
+    """
+    live = set()
+    for col in cfg.get("照片集", []):
+        for p in col.get("照片", []):
+            live.add(p["文件"])
+
+    removed = 0
+    # 根目录：保留照片集用图 + 人像
+    keep_root = set(live)
+    ap = cfg.get("关于我照片源")
+    if ap:
+        keep_root.add(ap["文件"])
+    for fn in os.listdir(SITE):
+        if fn.lower().endswith(".jpg") and fn not in keep_root:
+            os.remove(os.path.join(SITE, fn))
+            removed += 1
+
+    # cards / thumbs：只保留照片集用图
+    for sub in ("cards", "thumbs"):
+        d = os.path.join(SITE, sub)
+        if not os.path.isdir(d):
+            continue
+        for fn in os.listdir(d):
+            if fn.lower().endswith(".jpg") and fn not in live:
+                os.remove(os.path.join(d, fn))
+                removed += 1
+
+    if removed:
+        log("  清理了 %d 个不再使用的旧产物" % removed)
+
+
 def main():
     publish = "--publish" in sys.argv
     only_preview = "--preview" in sys.argv
@@ -540,6 +575,8 @@ def main():
     ap = cfg.get("关于我照片源")
     if ap:
         build_photo(ap, SITE)
+
+    cleanup_outputs(cfg)
 
     css_name, js_name = publish_assets()
     html = build_html(cfg, css_name, js_name)
