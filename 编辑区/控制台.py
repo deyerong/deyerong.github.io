@@ -29,12 +29,23 @@ from urllib.parse import urlparse, parse_qs, unquote
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EDIT = os.path.join(ROOT, "编辑区")
-SITE = os.path.join(ROOT, "site")
+SITE = ROOT          # 站点产物直接写在仓库根
 CONFIG = os.path.join(EDIT, "站点配置.json")
 PANEL = os.path.join(EDIT, "控制台.html")
 LIVE = "https://deyerong.github.io/"
 
 BUILD_SCRIPT = os.path.join(EDIT, "生成网页.py")
+
+def fetch(url, timeout=8):
+    """取回网页内容。失败返回空字符串（不抛异常，保证面板不会卡死）。
+
+    注意：走系统默认的代理设置 —— 这台机器直连 GitHub 会 SSL 握手超时，
+    必须经由 HTTP_PROXY 才能访问。
+    """
+    try:
+        return urllib.request.urlopen(url, timeout=timeout).read().decode("utf-8", "ignore")
+    except Exception:
+        return ""
 
 
 # ============================================================ 工具
@@ -85,13 +96,13 @@ def status():
 
     # 线上同步状态
     live = {"ok": False, "version": None, "note": ""}
-    try:
-        html = urllib.request.urlopen(LIVE, timeout=8).read().decode("utf-8", "ignore")
+    html = fetch(LIVE, timeout=8)
+    if html:
         m = re.search(r"style\.([0-9a-f]{8})\.css", html)
         live["ok"] = True
         live["version"] = m.group(1) if m else None
-    except Exception as e:
-        live["note"] = str(e)
+    else:
+        live["note"] = "暂时连不上线上（不影响本地操作）"
 
     # 本地将要发布的版本
     css_path = None
@@ -326,6 +337,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        try:
+            self._route_get()
+        except Exception as e:
+            self._json({"ok": False, "error": str(e)}, 500)
+
+    def _route_get(self):
         u = urlparse(self.path)
         p = u.path
 
@@ -355,7 +372,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             return self.wfile.write(body)
 
-        # site 静态资源（预览用）
+        # 站点静态资源（预览用）：/cards/xxx.jpg /thumbs/xxx.jpg /01-共舞.jpg
         if p.startswith("/site/"):
             rel = unquote(p[len("/site/"):])
             full = os.path.normpath(os.path.join(SITE, *rel.split("/")))
@@ -376,6 +393,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
+        try:
+            self._route_post()
+        except Exception as e:
+            self._json({"ok": False, "error": str(e)}, 500)
+
+    def _route_post(self):
         u = urlparse(self.path)
         length = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(length) if length else b"{}"
@@ -417,6 +440,27 @@ def main():
     if not os.path.isfile(PANEL):
         print("控制台页面缺失：%s" % PANEL)
         sys.exit(1)
+
+    # 端口占用检查：Windows 允许多个进程绑同一端口（SO_REUSEADDR），
+    # 结果是请求被随机分配给其中一个 —— 表现为「有的接口 404、有的空响应」。
+    # 这里提前查一次，避免踩坑。
+    import socket as _socket
+    _probe = _socket.socket(_socket.AF_INET, _socket.SOCK_STREAM)
+    try:
+        _probe.settimeout(1)
+        if _probe.connect_ex(("127.0.0.1", args.port)) == 0:
+            _probe.close()
+            print("")
+            print("  [X] 端口 %d 已被占用（可能是控制台已经开着）" % args.port)
+            print("      · 如果面板已经在浏览器里，直接用那个窗口即可")
+            print("      · 想开新的，请换端口： python 控制台.py --port %d" % (args.port + 1))
+            print("")
+            sys.exit(1)
+    finally:
+        try:
+            _probe.close()
+        except Exception:
+            pass
 
     # 多线程：单线程服务器在长任务时会卡死整个面板
     class ThreadedServer(socketserver.ThreadingMixIn, socketserver.TCPServer):

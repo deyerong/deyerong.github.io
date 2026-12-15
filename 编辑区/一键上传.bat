@@ -1,33 +1,38 @@
 @echo off
-chcp 65001 >nul
-title å¾·ä¸šè£çš„ç…§ç‰‡å¢™ - ä¸€é”®ä¸Šä¼ 
+title µÂÒµÈÙµÄÕÕÆ¬Ç½ - Ò»¼üÉÏ´«
 cd /d "%~dp0"
 
 echo.
 echo   ============================================
-echo     å¾·ä¸šè£çš„ç…§ç‰‡å¢™ - ä¸€é”®ä¸Šä¼ 
+echo     µÂÒµÈÙµÄÕÕÆ¬Ç½ - Ò»¼üÉÏ´«
 echo   ============================================
 echo.
+echo   ÕıÔÚÉú³ÉÍøÒ³²¢ÍÆËÍµ½ GitHub£¬Ô¼Ğè 1 ·ÖÖÓ¡£
+echo.
 
-where python >nul 2>nul
-if errorlevel 1 (
-  echo   [X] æ²¡æ‰¾åˆ° pythonï¼Œè¯·å…ˆå®‰è£… Python å¹¶å‹¾é€‰ "Add to PATH"
+set "PY="
+where python >nul 2>nul && set "PY=python"
+if not defined PY where py >nul 2>nul && set "PY=py -3"
+if not defined PY (
+  echo   [X] Ã»ÓĞÕÒµ½ Python£¬ÇëÏÈ°²×°²¢¹´Ñ¡ "Add to PATH"
+  echo.
   pause
   exit /b 1
 )
 
-python "%~dp0ç”Ÿæˆç½‘é¡µ.py" --publish
+%PY% "%~dp0Éú³ÉÍøÒ³.py" --publish
 if errorlevel 1 (
   echo.
-  echo   [X] ä¸Šä¼ å¤±è´¥ï¼Œè¯¦è§ä¸Šé¢çš„æç¤º
+  echo   [X] ÉÏ´«Ê§°Ü£¬Çë¿´ÉÏÃæµÄÌáÊ¾¡£
+  echo.
   pause
   exit /b 1
 )
 
 echo.
 echo   ============================================
-echo     å®Œæˆï¼çº¿ä¸Šåœ°å€ https://deyerong.github.io/
+echo     Íê³É£¡ÏßÉÏµØÖ· https://deyerong.github.io/
 echo   ============================================
 echo.
-start https://deyerong.github.io/
+start "" https://deyerong.github.io/
 pause

@@ -1,22 +1,41 @@
 @echo off
-chcp 65001 >nul
-title å¾·ä¸šè£çš„ç…§ç‰‡å¢™ - æœ¬åœ°é¢„è§ˆ
+title µÂÒµÈÙµÄÕÕÆ¬Ç½ - ±¾µØÔ¤ÀÀ
 cd /d "%~dp0"
 
 echo.
-echo   ç”Ÿæˆä¸­...
-python "%~dp0ç”Ÿæˆç½‘é¡µ.py" --preview
-if errorlevel 1 (
-  echo   [X] ç”Ÿæˆå¤±è´¥
+echo   ============================================
+echo     µÂÒµÈÙµÄÕÕÆ¬Ç½ - ±¾µØÔ¤ÀÀ
+echo   ============================================
+echo.
+echo   ÕıÔÚÉú³ÉÒ³Ãæ...
+echo.
+
+set "PY="
+where python >nul 2>nul && set "PY=python"
+if not defined PY where py >nul 2>nul && set "PY=py -3"
+if not defined PY (
+  echo   [X] Ã»ÓĞÕÒµ½ Python£¬ÇëÏÈ°²×°²¢¹´Ñ¡ "Add to PATH"
+  echo.
   pause
   exit /b 1
 )
 
+%PY% "%~dp0Éú³ÉÍøÒ³.py" --preview
+if errorlevel 1 (
+  echo.
+  echo   [X] Éú³ÉÊ§°Ü£¬Çë¿´ÉÏÃæµÄÌáÊ¾¡£
+  echo.
+  pause
+  exit /b 1
+)
+
+cd "%~dp0.."
+start "" /min %PY% -m http.server 8899 --bind 127.0.0.1
+timeout /t 2 /nobreak >nul
+start "" http://127.0.0.1:8899/
+
 echo.
-echo   æœ¬åœ°é¢„è§ˆåœ°å€ http://127.0.0.1:8899/
-echo   å…³æ‰è¿™ä¸ªé»‘çª—å£å°±åœæ­¢é¢„è§ˆ
+echo   Ô¤ÀÀµØÖ· http://127.0.0.1:8899/
+echo   £¨×îĞ¡»¯µÄÄÇ¸öºÚ´°¿ÚÊÇ·şÎñ£¬¹ØµôËü¼´¿ÉÍ£Ö¹Ô¤ÀÀ£©
 echo.
-start http://127.0.0.1:8899/
-cd "%~dp0..\site"
-python -m http.server 8899
 pause

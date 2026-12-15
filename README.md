@@ -90,8 +90,12 @@
 
 ## 本地更新
 
+**推荐**：双击 `编辑区/打开控制台.bat`，在面板里点「发布上线」。
+
+手动命令：
+
 ```bash
-cd F:/PHOTO/照片墙/site
+cd F:/PHOTO/照片墙
 git add -A && git commit -m "更新" && git push
 ```
 
@@ -99,4 +103,21 @@ git add -A && git commit -m "更新" && git push
 
 ---
 
-全部照片由 deyerong 使用手机拍摄，未经后期合成。
+## 仓库结构
+
+仓库根 = 站点根（`index.html` 直接在根目录）。
+
+| 路径 | 是否上线 | 说明 |
+| --- | --- | --- |
+| `index.html`、`*.jpg`、`cards/`、`thumbs/` | ✅ | 构建产物 |
+| `style.<hash>.css`、`main.<hash>.js` | ✅ | 构建产物（内容哈希命名） |
+| `编辑区/` | ❌ | 工作源文件（配置、样式、脚本、控制台）。**纳入版本管理**，改坏能回滚 |
+| `素材/`、`新照片/` | ❌ | 原始素材。**不进仓库**（`.gitignore`） |
+| `README.md`、`使用说明.md` | ❌ | 说明文档（`_config.yml` 的 exclude 规则） |
+
+排除规则由 `_config.yml` 控制，与 git 跟踪互不影响：
+**gitignore 管「进不进仓库」，Jekyll exclude 管「上不上线」。**
+
+---
+
+全部照片由 deyerong 使用手机拍摄与合成 · 站点托管于 GitHub Pages

@@ -27,9 +27,9 @@ except Exception as e:  # pragma: no cover
     print("[!] 缺少 Pillow，请先运行：pip install pillow")
     sys.exit(1)
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # 项目根
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # 项目根 = 仓库根 = 站点根
 EDIT = os.path.join(ROOT, "编辑区")
-SITE = os.path.join(ROOT, "site")
+SITE = ROOT          # 站点产物直接写在仓库根（GitHub Pages 发布的就是这里）
 CONFIG = os.path.join(EDIT, "站点配置.json")
 LIVE = "https://deyerong.github.io/"
 
@@ -492,6 +492,7 @@ def wait_live(css_name, timeout=300):
     t0 = time.time()
     while time.time() - t0 < timeout:
         try:
+            # 用默认 opener（走系统代理）。直连 GitHub 会 SSL 握手超时。
             html = urllib.request.urlopen(LIVE, timeout=15).read().decode("utf-8", "ignore")
             if css_name in html:
                 log("  ✓ 站点已更新：%s" % LIVE)
@@ -520,8 +521,14 @@ def cleanup_outputs(cfg):
     if ap:
         keep_root.add(ap["文件"])
     for fn in os.listdir(SITE):
-        if fn.lower().endswith(".jpg") and fn not in keep_root:
-            os.remove(os.path.join(SITE, fn))
+        # 只处理根目录下的图片文件，不碰子目录（素材/ 新照片/ cards/ thumbs/ 编辑区/）
+        if not fn.lower().endswith(".jpg"):
+            continue
+        full = os.path.join(SITE, fn)
+        if not os.path.isfile(full):
+            continue
+        if fn not in keep_root:
+            os.remove(full)
             removed += 1
 
     # cards / thumbs：只保留照片集用图
@@ -582,10 +589,10 @@ def main():
     html = build_html(cfg, css_name, js_name)
     with open(os.path.join(SITE, "index.html"), "w", encoding="utf-8", newline="\n") as f:
         f.write(html)
-    log("  页面 → site/index.html")
+    log("  页面 → index.html")
 
     if only_preview:
-        log("\n完成。本地预览：cd site && python -m http.server 8899")
+        log("\n完成。本地预览：双击 本地预览.bat")
         return
 
     if not publish:

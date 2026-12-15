@@ -1,19 +1,28 @@
 @echo off
-chcp 65001 >nul
-title å¾·ä¸šè£çš„ç…§ç‰‡å¢™ - æ§åˆ¶å°
+title µÂÒµÈÙµÄÕÕÆ¬Ç½ - ¿ÉÊÓ»¯¿ØÖÆÌ¨
 cd /d "%~dp0"
 
 echo.
-echo   æ­£åœ¨å¯åŠ¨æ§åˆ¶å°...
-echo   æµè§ˆå™¨ä¼šè‡ªåŠ¨æ‰“å¼€é¢æ¿åœ°å€ï¼›å…³é—­æœ¬çª—å£å³é€€å‡ºã€‚
+echo   ============================================
+echo     µÂÒµÈÙµÄÕÕÆ¬Ç½ - ¿ÉÊÓ»¯¿ØÖÆÌ¨
+echo   ============================================
+echo.
+echo   ÕıÔÚÆô¶¯£¬ä¯ÀÀÆ÷»á×Ô¶¯´ò¿ªÃæ°å¡£
+echo   ÓÃÍêÖ±½Ó¹ØµôÕâ¸öºÚ´°¿Ú¼´¿É¡£
 echo.
 
-where python >nul 2>nul
-if errorlevel 1 (
-  echo   [X] æ²¡æ‰¾åˆ° pythonï¼Œè¯·å…ˆå®‰è£… Python å¹¶å‹¾é€‰ "Add to PATH"
+set "PY="
+where python >nul 2>nul && set "PY=python"
+if not defined PY where py >nul 2>nul && set "PY=py -3"
+if not defined PY (
+  echo   [X] Ã»ÓĞÕÒµ½ Python£¬ÇëÏÈ°²×°²¢¹´Ñ¡ "Add to PATH"
+  echo.
   pause
   exit /b 1
 )
 
-python "%~dp0æ§åˆ¶å°.py" --port 8890
+%PY% "%~dp0¿ØÖÆÌ¨.py" --port 8890
+
+echo.
+echo   ¿ØÖÆÌ¨ÒÑÍË³ö¡£
 pause
