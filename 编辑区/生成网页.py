@@ -125,7 +125,12 @@ RATIOS = {"16:9": 16 / 9, "4:5": 4 / 5, "1:1": 1.0, "3:2": 1.5, "9:16": 9 / 16}
 
 
 def build_photo(p, site_dir, prefix=""):
-    """处理一张照片：主图 + cards 方图 + thumbs 方图。返回主图绝对路径。"""
+    """处理一张照片：主图 + cards + thumbs。返回主图绝对路径。
+
+    模式由 p['裁切'] 决定：
+      fill（默认）—— 按 比例 裁切，画面会被切掉一部分
+      fit          —— 完整保留画面，不裁（适合成片作品，角标/署名不会被切掉）
+    """
     src = resolve_source(p.get("源"))
     if not src:
         # 原图找不到就直接复用已有的成品图，不报错
@@ -140,26 +145,36 @@ def build_photo(p, site_dir, prefix=""):
     fx = float(p.get("横", 0.5))
     fy = float(p.get("纵", 0.5))
     maxw = int(p.get("主图宽", 1200))
+    mode = p.get("裁切", "fill")
 
     im = Image.open(src)
-    main = crop_to(im, ratio, fx, fy)
+    if mode == "fit":
+        # 完整保留画面：只等比缩放
+        main = im.convert("RGB")
+    else:
+        main = crop_to(im, ratio, fx, fy)
     main_path = os.path.join(site_dir, p["文件"])
     kb = save_jpg(main, main_path, maxw)
 
-    # 相纸方图（从主图上再裁一次正方形）
-    sfx = float(p.get("方图横", 0.5))
-    sfy = float(p.get("方图纵", 0.42))
-    sq = square_crop(main, sfx, sfy)
+    # cards：卡片用的完整构图版本（相纸上完整显示，不裁）
+    # thumbs：胶片条缩略图，同样保留完整构图（缩略图小，裁切会破坏画面）
     card_dir = os.path.join(site_dir, "cards")
     thumb_dir = os.path.join(site_dir, "thumbs")
     os.makedirs(card_dir, exist_ok=True)
     os.makedirs(thumb_dir, exist_ok=True)
-    save_jpg(sq, os.path.join(card_dir, p["文件"]), 480, 84)
-    save_jpg(sq, os.path.join(thumb_dir, p["文件"]), 180, 80)
+
+    if mode == "fit":
+        save_jpg(main, os.path.join(card_dir, p["文件"]), int(p.get("卡片宽", 1200)), 84)
+        save_jpg(main, os.path.join(thumb_dir, p["文件"]), 220, 80)
+    else:
+        sfx = float(p.get("方图横", 0.5))
+        sfy = float(p.get("方图纵", 0.42))
+        save_jpg(main, os.path.join(card_dir, p["文件"]), int(p.get("卡片宽", 1200)), 84)
+        save_jpg(square_crop(main, sfx, sfy), os.path.join(thumb_dir, p["文件"]), 180, 80)
 
     # 时间 / 器材留空则从 EXIF 补（补全结果由 main 统一写回配置）
 
-    log("  · %-16s %s" % (p["文件"], p.get("标题", "")))
+    log("  · %-16s %4dKB  %s" % (p["文件"], kb, p.get("标题", "")))
     return main_path
 
 
@@ -178,22 +193,23 @@ def collection_html(col, idx):
 
     # 胶片缩略条：重复两遍做无缝循环
     strip = "\n".join(
-        '            <img src="thumbs/%s" alt="" width="150" height="150" draggable="false">'
+        '            <img src="thumbs/%s" alt="" draggable="false">'
         % esc(p["文件"]) for p in photos)
     strip = strip + "\n" + strip
 
     cards = []
     for i, p in enumerate(photos):
         alt = p.get("alt") or (p.get("说明") or p.get("标题") or "").rstrip("。")
+        ratio = p.get("比例", "4:5")
         cards.append(
             '          <li class="card" data-src="%s" data-title="%s" data-group="%s" '
-            'data-time="%s" data-device="%s" data-desc="%s" style="--i:%d">\n'
-            '            <figure class="card-fig"><img src="cards/%s" alt="%s" width="480" height="480"></figure>'
+            'data-time="%s" data-device="%s" data-desc="%s" data-ratio="%s" style="--i:%d">\n'
+            '            <figure class="card-fig"><img src="cards/%s" alt="%s" width="1200" height="900"></figure>'
             '<div class="card-text"><p class="card-title">%s</p></div>\n'
             '          </li>' % (
                 esc(p["文件"]), esc(p.get("标题", "")), esc(p.get("题材", "其他")),
                 esc(p.get("时间", "")), esc(p.get("器材", "")), esc(p.get("说明", "")),
-                i, esc(p["文件"]), esc(alt), esc(p.get("标题", ""))))
+                esc(ratio), i, esc(p["文件"]), esc(alt), esc(p.get("标题", ""))))
 
     return """    <section class="collection" id="col-%(cid)s" data-collection="%(cid)s">
       <header class="banner" id="banner-%(cid)s" role="button" tabindex="0" aria-expanded="false" aria-controls="body-%(cid)s">
