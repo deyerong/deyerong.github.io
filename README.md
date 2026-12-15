@@ -51,6 +51,6 @@ git add -A && git commit -m "更新" && git push
 
 推送后 GitHub Pages 自动重新构建，约 1 分钟生效。
 
-**改完记得把 `index.html` 里 `style.css?v=` 和 `main.js?v=` 的日期参数 bump（如 `20261216` → `20261217`）**，否则浏览器可能拿到旧缓存。
+**改完记得给静态资源换带版本号的新文件名**：`style.20261216.css` → `style.20261217.css`，`main.20261216.js` → `main.20261217.js`，并同步改 `index.html` 里的引用。GitHub Pages 的静态资源有 10 分钟缓存，同名文件浏览器会拿到旧版；文件名带版本号可以彻底避开。
 
 全部照片由 deyerong 使用手机拍摄，未经后期合成。
