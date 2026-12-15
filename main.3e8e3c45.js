@@ -202,9 +202,19 @@
   var current = 0;
   var lastFocus = null;
 
+  /* 灯箱当前所在的照片集 */
+  var currentCol = collections[0];
+
   function activeCards() {
-    var col = collections[0];
-    return col ? col._home.cards : [];
+    return currentCol ? currentCol._home.cards : [];
+  }
+
+  /* 找出这张卡片属于哪个照片集 */
+  function ownerOf(card) {
+    for (var i = 0; i < collections.length; i++) {
+      if (collections[i]._home.cards.indexOf(card) >= 0) return collections[i];
+    }
+    return collections[0];
   }
 
   function render(i) {
@@ -236,6 +246,7 @@
   document.addEventListener("click", function (e) {
     var card = e.target.closest ? e.target.closest(".card") : null;
     if (!card) return;
+    currentCol = ownerOf(card);
     var cards = activeCards();
     var idx = cards.indexOf(card);
     if (idx >= 0) open(idx);
@@ -265,6 +276,7 @@
       var card = document.activeElement;
       if (card && card.classList && card.classList.contains("card")) {
         e.preventDefault();
+        currentCol = ownerOf(card);
         var cards = activeCards();
         var idx = cards.indexOf(card);
         if (idx >= 0) open(idx);
