@@ -265,6 +265,107 @@ def remove_photo(payload):
     return {"ok": True}
 
 
+# ============================================================ 作品集与上传
+
+def safe_name(text, fallback="新作品集"):
+    """把标题转成安全的文件夹名。"""
+    t = re.sub(r"[\\/:*?\"<>|]+", "-", (text or "").strip())
+    t = t.strip(". ")
+    return t or fallback
+
+
+def collection_dir(title):
+    """作品集对应的素材文件夹：素材/<作品集名>/"""
+    return os.path.join(ROOT, "素材", safe_name(title))
+
+
+def new_collection(payload):
+    """新建作品集：建文件夹 + 写进配置。"""
+    cfg = read_config()
+    title = (payload.get("标题") or payload.get("title") or "").strip()
+    if not title:
+        return {"ok": False, "msg": "请填写作品集名字"}
+
+    cid = payload.get("id") or ("c%d" % (int(time.time()) % 100000))
+    for c in cfg.get("照片集", []):
+        if c.get("id") == cid or c.get("标题") == title:
+            return {"ok": False, "msg": "同名作品集已存在"}
+
+    folder = collection_dir(title)
+    os.makedirs(folder, exist_ok=True)
+
+    col = {
+        "id": cid,
+        "标题": title,
+        "副标题": payload.get("副标题") or "",
+        "年月": payload.get("年月") or "",
+        "照片": [],
+    }
+    cfg.setdefault("照片集", []).append(col)
+    write_config(cfg)
+    return {"ok": True, "id": cid, "folder": os.path.relpath(folder, ROOT).replace("\\", "/")}
+
+
+def upload_photos(collection_id, files, meta):
+    """接收上传的图片：存进该作品集的文件夹，并加入配置。
+
+    files: [(文件名, 二进制内容), ...]
+    meta:  {"标题": ..., "题材": ..., "说明": ..., "裁切": ...}
+    """
+    cfg = read_config()
+    target = None
+    for c in cfg.get("照片集", []):
+        if c.get("id") == collection_id:
+            target = c
+    if not target:
+        return {"ok": False, "msg": "找不到照片集"}
+
+    folder = collection_dir(target.get("标题", ""))
+    os.makedirs(folder, exist_ok=True)
+
+    added = []
+    for fname, data in files:
+        base = os.path.splitext(os.path.basename(fname))[0]
+        ext = os.path.splitext(fname)[1].lower()
+        if ext not in (".jpg", ".jpeg", ".png", ".webp"):
+            continue
+        safe = re.sub(r"[^\w\-一-鿿]", "_", base).strip("_") or "photo"
+
+        # 原图文件名不重复
+        stem, i = safe, 1
+        while os.path.exists(os.path.join(folder, stem + ext)):
+            stem = "%s-%d" % (safe, i)
+            i += 1
+        with open(os.path.join(folder, stem + ext), "wb") as f:
+            f.write(data)
+
+        # 网页上的文件名
+        webname = stem + ".jpg"
+        j = 1
+        while any(ph.get("文件") == webname
+                   for c in cfg.get("照片集", []) for ph in c.get("照片", [])):
+            webname = "%s-%d.jpg" % (stem, j)
+            j += 1
+
+        rel = os.path.relpath(os.path.join(folder, stem + ext), ROOT).replace("\\", "/")
+        target.setdefault("照片", []).append({
+            "文件": webname,
+            "源": rel,
+            "裁切": meta.get("裁切") or "fit",
+            "比例": meta.get("比例") or "4:5",
+            "横": 0.5, "纵": 0.5,
+            "主图宽": 1200, "卡片宽": 1200,
+            "标题": meta.get("标题") or base,
+            "题材": meta.get("题材") or "未分类",
+            "说明": meta.get("说明") or "",
+            "时间": "", "器材": "",
+        })
+        added.append(webname)
+
+    write_config(cfg)
+    return {"ok": True, "added": added, "folder": os.path.relpath(folder, ROOT).replace("\\", "/")}
+
+
 def list_sources():
     """列出可添加的源文件（素材/ 与 新照片/ 下的图片）。
 
@@ -392,6 +493,42 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
         return super().do_GET()
 
+    def _read_multipart(self):
+        """解析 multipart/form-data，返回 (files, fields)。
+
+        files: [(文件名, 内容), ...]
+        fields: {名: 值}
+        """
+        ctype = self.headers.get("Content-Type", "")
+        if "multipart/form-data" not in ctype:
+            return [], {}
+        m = re.search(r'boundary=(?:"([^"]+)"|([^;]+))', ctype)
+        if not m:
+            return [], {}
+        boundary = (m.group(1) or m.group(2)).strip().encode("utf-8")
+        length = int(self.headers.get("Content-Length") or 0)
+        body = self.rfile.read(length)
+
+        files, fields = [], {}
+        sep = b"--" + boundary
+        for part in body.split(sep):
+            if not part or part in (b"--", b"--\r\n", b"\r\n"):
+                continue
+            part = part.lstrip(b"\r\n")
+            head, _, data = part.partition(b"\r\n\r\n")
+            if not _:
+                continue
+            data = data.rstrip(b"\r\n")
+            head_s = head.decode("utf-8", "ignore")
+            nm = re.search(r'name="([^"]*)"', head_s)
+            fm = re.search(r'filename="([^"]*)"', head_s)
+            if fm:
+                if fm.group(1):
+                    files.append((fm.group(1), data))
+            elif nm:
+                fields[nm.group(1)] = data.decode("utf-8", "ignore")
+        return files, fields
+
     def do_POST(self):
         try:
             self._route_post()
@@ -400,6 +537,27 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def _route_post(self):
         u = urlparse(self.path)
+        ctype = self.headers.get("Content-Type", "")
+
+        # multipart 必须先分流：body 只能读一次。
+        # 若先按 JSON 读走，multipart 分支再读就会阻塞等数据（表现为请求卡死）。
+        if "multipart/form-data" in ctype:
+            files, fields = self._read_multipart()
+            if u.path == "/api/upload":
+                if not files:
+                    return self._json({"ok": False, "msg": "没有收到图片"}, 400)
+                cid = fields.get("collection")
+                if not cid:
+                    return self._json({"ok": False, "msg": "缺少照片集"}, 400)
+                meta = {
+                    "标题": fields.get("标题", ""),
+                    "题材": fields.get("题材", ""),
+                    "说明": fields.get("说明", ""),
+                    "裁切": fields.get("裁切") or "fit",
+                }
+                return self._json(upload_photos(cid, files, meta))
+            return self._json({"ok": False, "msg": "未知接口"}, 404)
+
         length = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(length) if length else b"{}"
         try:
@@ -423,6 +581,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
         if u.path == "/api/remove-photo":
             return self._json(remove_photo(payload))
+
+        if u.path == "/api/new-collection":
+            return self._json(new_collection(payload))
 
         if u.path == "/api/open-site":
             webbrowser.open(LIVE)

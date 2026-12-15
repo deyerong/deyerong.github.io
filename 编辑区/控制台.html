@@ -168,12 +168,48 @@
   .empty { padding: 44px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--r); }
   .divider { height: 1px; background: var(--line-soft); margin: 26px 0; }
 
-  .tag-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tag-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
   .tag {
     padding: 5px 12px; border-radius: 999px; font-size: 13px;
     background: var(--panel-2); border: 1px solid var(--line); cursor: pointer;
   }
   .tag.on { background: var(--paper); color: var(--paper-ink); border-color: var(--paper); }
+  .tag.add { border-style: dashed; color: var(--muted); }
+  .tag.add:hover { border-color: var(--paper); color: var(--paper-ink); }
+
+  /* ---- 拖拽上传区 ---- */
+  .drop {
+    border: 1px dashed var(--line); border-radius: var(--r);
+    background: var(--panel-2); cursor: pointer;
+    transition: border-color .18s ease, background .18s ease;
+  }
+  .drop:hover, .drop.over { border-color: var(--paper); background: rgba(240,236,228,.04); }
+  .drop-inner { padding: 30px 20px; text-align: center; pointer-events: none; }
+  .drop-icon { font-size: 26px; color: var(--muted); line-height: 1; margin-bottom: 10px; }
+  .drop-title { font-size: 14px; color: var(--text); margin-bottom: 5px; }
+  .drop-sub { font-size: 12px; color: var(--muted); }
+  .up-row {
+    display: flex; align-items: center; gap: 9px; padding: 7px 0;
+    font-size: 12px; border-bottom: 1px solid var(--line-soft);
+  }
+  .up-row .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .up-row .st { color: var(--muted); }
+  .up-row.ok .st { color: #7fb069; }
+  .up-row.err .st { color: #c96a5a; }
+
+  /* ---- 对话框 ---- */
+  .modal {
+    position: fixed; inset: 0; z-index: 60; display: none;
+    align-items: center; justify-content: center; padding: 20px;
+    background: rgba(8,7,6,.72); backdrop-filter: blur(6px);
+  }
+  .modal.on { display: flex; }
+  .modal-box {
+    width: min(460px, 100%); background: var(--panel);
+    border: 1px solid var(--line); border-radius: var(--r);
+    padding: 24px; box-shadow: 0 24px 60px rgba(0,0,0,.6);
+  }
+  .modal-box h3 { margin: 0 0 8px; font-size: 17px; }
 </style>
 </head>
 <body>
@@ -197,21 +233,21 @@
     <div class="block">
       <h2 class="sec">添加照片</h2>
       <div class="hint" style="margin-bottom:12px">
-        把图片放进 <code>新照片/</code> 文件夹后，在这里选一下就能加入当前照片集。
+        直接把图片拖进下面的方框，或点它选择文件。<br>
+        图片会自动存进 <code id="upFolder">素材/当前作品集/</code> 并加入这个照片集。
       </div>
-      <div class="row2">
-        <div class="field">
-          <label>选择原图</label>
-          <select id="srcSel"></select>
+      <div class="drop" id="drop">
+        <div class="drop-inner">
+          <div class="drop-icon">＋</div>
+          <div class="drop-title">把图片拖到这里</div>
+          <div class="drop-sub">或点击选择文件 · 支持 JPG / PNG / WebP</div>
         </div>
-        <div class="field">
-          <label>加入照片集</label>
-          <select id="addColl"></select>
-        </div>
+        <input type="file" id="filePick" multiple accept="image/*" hidden>
       </div>
-      <div class="row2">
+      <div id="upList"></div>
+      <div class="row2" style="margin-top:14px">
         <div class="field">
-          <label>标题</label>
+          <label>标题（可留空，留空则用文件名）</label>
           <input id="addTitle" placeholder="例：白鲸侧游">
         </div>
         <div class="field">
@@ -226,7 +262,6 @@
           <option value="fill">按比例裁切（原始照片用）</option>
         </select>
       </div>
-      <button class="btn" id="btnAdd">加入照片集</button>
     </div>
   </div>
 
@@ -260,6 +295,39 @@
 </main>
 
 <div class="toast" id="toast"></div>
+
+<!-- 新建作品集 -->
+<div class="modal" id="modalNew">
+  <div class="modal-box">
+    <h3>新建作品集</h3>
+    <p class="hint" style="margin-bottom:16px">
+      会在工作区里建一个同名文件夹 <code>素材/作品集名/</code>，
+      之后上传的图片都存进那里。
+    </p>
+    <div class="field">
+      <label>作品集名字</label>
+      <input id="ncTitle" placeholder="例：这一帧长春">
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>副标题</label>
+        <input id="ncSub" placeholder="例：动植物公园 · 冬">
+      </div>
+      <div class="field">
+        <label>年月</label>
+        <input id="ncDate" placeholder="例：2027 年 1 月">
+      </div>
+    </div>
+    <div class="field">
+      <label>文件夹名预览</label>
+      <input id="ncFolder" disabled style="opacity:.6" value="素材/">
+    </div>
+    <div class="btn-row" style="margin-top:6px">
+      <button class="btn" id="ncCancel">取消</button>
+      <button class="btn primary" id="ncOk">创建</button>
+    </div>
+  </div>
+</div>
 
 <script>
 const $ = s => document.querySelector(s);
@@ -343,11 +411,127 @@ async function loadConfig() {
 }
 
 function renderTabs() {
-  $('#collTabs').innerHTML = STATE.cfg.照片集.map(c =>
+  const tabs = STATE.cfg.照片集.map(c =>
     `<div class="tag ${c.id === STATE.coll ? 'on' : ''}" data-c="${c.id}">
-      ${c.标题} <span style="opacity:.6">${c.照片.length}</span></div>`).join('');
-  $('#collTabs').querySelectorAll('.tag').forEach(el =>
+      ${c.标题} <span style="opacity:.6">${c.照片.length}</span></div>`);
+  tabs.push(`<div class="tag add" id="tagNew">＋ 新建作品集</div>`);
+  $('#collTabs').innerHTML = tabs.join('');
+
+  $('#collTabs').querySelectorAll('.tag[data-c]').forEach(el =>
     el.onclick = () => { STATE.coll = el.dataset.c; STATE.sel = null; renderTabs(); renderGrid(); renderEditor(); });
+
+  const add = $('#tagNew');
+  if (add) add.onclick = openNewCollection;
+
+  // 拖拽区显示当前作品集对应的文件夹
+  const col = currentColl();
+  const box = $('#upFolder');
+  if (box && col) {
+    const safe = (col.标题 || '').replace(/[\\/:*?"<>|]+/g, '-').replace(/^\.+|\.+$/g, '') || '作品集名';
+    box.textContent = '素材/' + safe + '/';
+  }
+}
+
+/* ---------------- 新建作品集 ---------------- */
+function openNewCollection() {
+  $('#ncTitle').value = '';
+  $('#ncSub').value = '';
+  $('#ncDate').value = '';
+  $('#ncFolder').value = '素材/（作品集名）/';
+  $('#modalNew').classList.add('on');
+  setTimeout(() => $('#ncTitle').focus(), 30);
+}
+
+function closeNewCollection() {
+  $('#modalNew').classList.remove('on');
+}
+
+$('#ncCancel').onclick = closeNewCollection;
+$('#modalNew').onclick = e => { if (e.target.id === 'modalNew') closeNewCollection(); };
+
+$('#ncTitle').oninput = () => {
+  const t = $('#ncTitle').value.trim();
+  const safe = t.replace(/[\\/:*?"<>|]+/g, '-').replace(/^\.+|\.+$/g, '') || '（作品集名）';
+  $('#ncFolder').value = '素材/' + safe + '/';
+};
+
+$('#ncOk').onclick = async () => {
+  const 标题 = $('#ncTitle').value.trim();
+  if (!标题) { toast('请填写作品集名字', true); return; }
+  try {
+    const r = await post('/api/new-collection', {
+      标题, 副标题: $('#ncSub').value.trim(), 年月: $('#ncDate').value.trim()
+    });
+    if (!r.ok) { toast(r.msg || '创建失败', true); return; }
+    closeNewCollection();
+    STATE.coll = r.id;
+    toast(`已创建《${标题}》，文件夹：${r.folder}`);
+    await loadConfig();
+    await refresh();
+  } catch (e) { toast('创建失败：' + e.message, true); }
+};
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeNewCollection();
+});
+
+/* ---------------- 拖拽上传 ---------------- */
+const drop = $('#drop');
+const filePick = $('#filePick');
+
+drop.onclick = () => filePick.click();
+filePick.onchange = () => { if (filePick.files.length) uploadFiles([...filePick.files]); filePick.value = ''; };
+
+['dragenter', 'dragover'].forEach(ev =>
+  drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev =>
+  drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => {
+  const files = [...(e.dataTransfer?.files || [])];
+  if (files.length) uploadFiles(files);
+});
+
+async function uploadFiles(files) {
+  const col = currentColl();
+  if (!col) { toast('请先选一个作品集', true); return; }
+
+  const imgs = files.filter(f => /\.(jpe?g|png|webp)$/i.test(f.name));
+  if (!imgs.length) { toast('请选择 JPG / PNG / WebP 图片', true); return; }
+
+  const fd = new FormData();
+  fd.append('collection', col.id);
+  fd.append('标题', $('#addTitle').value.trim());
+  fd.append('题材', $('#addGroup').value.trim());
+  fd.append('裁切', $('#addMode').value);
+  imgs.forEach(f => fd.append('file', f, f.name));
+
+  const list = $('#upList');
+  const rows = imgs.map(f =>
+    `<div class="up-row" data-n="${f.name}">
+       <span class="nm">${f.name}</span><span class="st">上传中…</span></div>`).join('');
+  list.innerHTML = rows + list.innerHTML;
+
+  try {
+    const r = await fetch('/api/upload', { method: 'POST', body: fd });
+    const j = await r.json();
+    if (!j.ok) { toast(j.msg || '上传失败', true); return; }
+
+    list.querySelectorAll('.up-row').forEach(el => {
+      el.classList.add('ok');
+      el.querySelector('.st').textContent = '✓ 已加入';
+    });
+    toast(`已上传 ${j.added.length} 张到 ${j.folder}`);
+    $('#addTitle').value = '';
+    $('#addGroup').value = '';
+    await loadConfig();
+    await refresh();
+  } catch (e) {
+    list.querySelectorAll('.up-row').forEach(el => {
+      el.classList.add('err');
+      el.querySelector('.st').textContent = '✕ 失败';
+    });
+    toast('上传失败：' + e.message, true);
+  }
 }
 
 function currentColl() {
@@ -439,31 +623,13 @@ function renderEditor() {
   };
 }
 
-/* ---------------- 添加照片 ---------------- */
+/* ---------------- 素材清单（用于状态展示） ---------------- */
 function renderSources() {
-  const sel = $('#srcSel');
-  if (!STATE.sources.length) {
-    sel.innerHTML = '<option>新照片/ 文件夹是空的</option>';
-    return;
-  }
-  const opt = s => {
-    const mark = s.used ? `（已在「${s.used}」）` : '';
-    return `<option value="${s.path}">${s.label} / ${s.name}${mark}</option>`;
-  };
+  // 上传改为直接拖拽，这里不再需要下拉框；
+  // 但仍把素材清单存进 STATE，便于「加入照片集」旧接口继续可用。
   const fresh = STATE.sources.filter(s => !s.used);
   const used = STATE.sources.filter(s => s.used);
-
-  let html = '';
-  if (fresh.length) {
-    html += '<optgroup label="可加入">' + fresh.map(opt).join('') + '</optgroup>';
-  }
-  if (used.length) {
-    html += '<optgroup label="已在照片集中">' + used.map(opt).join('') + '</optgroup>';
-  }
-  sel.innerHTML = html;
-
-  const colls = STATE.cfg.照片集.map(c => `<option value="${c.id}">${c.标题}</option>`).join('');
-  $('#addColl').innerHTML = colls;
+  STATE.freshCount = fresh.length;
 }
 
 /* ---------------- 日志轮询 ---------------- */
@@ -487,7 +653,7 @@ async function pollJob() {
     }
   }
 
-  const btns = ['#btnBuild', '#btnPublish', '#btnPreview', '#btnAdd'];
+  const btns = ['#btnBuild', '#btnPublish', '#btnPreview'];
   btns.forEach(b => { if ($(b)) $(b).disabled = j.running; });
 
   const chips = $('#chips');
@@ -509,18 +675,6 @@ async function pollJob() {
 }
 
 /* ---------------- 动作 ---------------- */
-$('#btnAdd').onclick = async () => {
-  const src = $('#srcSel').value;
-  if (!src || src.includes('文件夹是空的')) { toast('先往 新照片/ 里放几张图', true); return; }
-  const r = await post('/api/add-photo', {
-    collection: $('#addColl').value, source: src,
-    title: $('#addTitle').value, group: $('#addGroup').value,
-    mode: $('#addMode').value
-  });
-  if (r.ok) { toast(`已加入《${r.file}》`); $('#addTitle').value = ''; $('#addGroup').value = ''; await loadConfig(); }
-  else toast(r.msg || '添加失败', true);
-};
-
 $('#btnBuild').onclick = async () => {
   try {
     const r = await post('/api/build');
