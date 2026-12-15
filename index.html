@@ -3,27 +3,32 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>这一帧哈尔滨 · deyerong 摄影集</title>
-<meta name="description" content="12 张照片，2026 年 12 月的哈尔滨极地公园·海洋馆。一部 vivo X500 拍下的白鲸、火烈鸟与馆里的其他住客。">
-<meta property="og:title" content="这一帧哈尔滨 · deyerong 摄影集">
-<meta property="og:description" content="12 张照片，2026 年 12 月的哈尔滨极地公园·海洋馆。">
+<title>德业荣的照片墙 · 摄影集</title>
+<meta name="description" content="德业荣的个人照片墙：2026 年 12 月哈尔滨极地公园·海洋馆的白鲸、火烈鸟与馆里其他住客。">
+<meta property="og:title" content="德业荣的照片墙">
+<meta property="og:description" content="2026 年 12 月，哈尔滨极地公园·海洋馆。">
 <meta property="og:image" content="https://deyerong.github.io/hero-1.jpg">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230d0c0b'/%3E%3Crect x='8' y='6' width='16' height='16' fill='%23f1ede4'/%3E%3Ccircle cx='16' cy='13' r='4' fill='%23e0603a'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230d0c0b'/%3E%3Crect x='7' y='7' width='8' height='8' fill='%23e9e9e5'/%3E%3Crect x='17' y='7' width='8' height='8' fill='%23e9e9e5'/%3E%3Crect x='7' y='17' width='8' height='8' fill='%23e9e9e5'/%3E%3Crect x='17' y='17' width='8' height='8' fill='%23e9e9e5'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://api.fontshare.com">
 <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
 <link href="https://api.fontshare.com/v2/css?f[]=playfair-display@500,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261215">
-<script>document.documentElement.classList.add('js')</script>
-<noscript><style>.view{display:block!important}</style></noscript>
+<link rel="stylesheet" href="style.css?v=20261216">
+<script>document.documentElement.classList.add('js');setTimeout(function(){if(!document.documentElement.classList.contains('booted'))document.documentElement.classList.remove('js')},2500)</script>
+<noscript><style>.view{display:block!important}.collection-body{display:block!important}</style></noscript>
 </head>
 <body>
 
+<div class="atmosphere" aria-hidden="true"><span class="glow-1"></span><span class="glow-2"></span></div>
 <div class="grain" aria-hidden="true"></div>
-<div class="atmosphere" aria-hidden="true"></div>
 
-<!-- ============ 固定顶栏：视图切换 ============ -->
+<!-- ============ 固定顶栏 ============ -->
 <header class="topbar">
-  <a class="brand" href="#work">这一帧<span>哈尔滨</span></a>
+  <!-- 左上角四方小格子：视图切换 -->
+  <button type="button" class="grid-btn" id="gridBtn" aria-haspopup="true" aria-expanded="false" aria-controls="gridMenu" aria-label="切换排布方式">
+    <span class="grid-btn-cell"></span><span class="grid-btn-cell"></span><span class="grid-btn-cell"></span><span class="grid-btn-cell"></span>
+  </button>
+
+  <a class="brand" href="#work">德业荣<span>的照片墙</span></a>
 
   <nav class="tabs" aria-label="视图切换">
     <button type="button" class="tab is-on" data-view="work" aria-selected="true" aria-controls="work">作品集</button>
@@ -33,39 +38,119 @@
   <a class="toplink" href="https://github.com/deyerong" target="_blank" rel="noopener">GitHub<span aria-hidden="true">↗</span></a>
 </header>
 
+<!-- 视图切换菜单 -->
+<div class="grid-menu" id="gridMenu" role="menu" aria-label="排布方式" hidden>
+  <button type="button" class="gm-item is-on" role="menuitemradio" aria-checked="true" data-layout="banner">
+    <span class="gm-name">横幅</span><span class="gm-desc">一排标题，缩略图藏在条里</span>
+  </button>
+  <button type="button" class="gm-item" role="menuitemradio" aria-checked="false" data-layout="vertical">
+    <span class="gm-name">竖排</span><span class="gm-desc">一张一张往下读</span>
+  </button>
+  <button type="button" class="gm-item" role="menuitemradio" aria-checked="false" data-layout="group">
+    <span class="gm-name">组图</span><span class="gm-desc">按题材分组陈列</span>
+  </button>
+  <button type="button" class="gm-item" role="menuitemradio" aria-checked="false" data-layout="detail">
+    <span class="gm-name">详细信息</span><span class="gm-desc">时间、器材、说明全列</span>
+  </button>
+</div>
+
 <main>
 
   <!-- ============ 作品集 ============ -->
   <section class="view view-work is-on" id="work" aria-label="作品集">
-    <div class="masthead">
-      <h1 class="masthead-title">这一帧<br>哈尔滨</h1>
-      <div class="masthead-side">
-        <p class="lede">2026 年 12 月，哈尔滨极地公园·海洋馆。一部 vivo X500 拍下的白鲸、火烈鸟，和馆里其他几位住客。</p>
-        <dl class="facts">
-          <div class="fact"><dt>拍摄</dt><dd>12.03 – 12.05</dd></div>
-          <div class="fact"><dt>设备</dt><dd>vivo X500 | ZEISS</dd></div>
-          <div class="fact"><dt>数量</dt><dd>12 帧</dd></div>
-        </dl>
-        <a class="cta" href="#grid">看这 12 帧<span aria-hidden="true">↓</span></a>
-      </div>
+
+    <div class="page-head">
+      <h1 class="page-title">德业荣的<br>照片墙</h1>
+      <p class="page-lede">按时间分册挂上去的摄影记录。这个月是哈尔滨极地公园·海洋馆：白鲸、火烈鸟，和馆里其他几位住客。</p>
+      <p class="page-meta">2026 年 12 月 · vivo X500 | ZEISS · 12 帧</p>
     </div>
 
-    <ul class="grid" id="grid">
-      <li class="polaroid" data-src="hero-1.jpg" data-cap="白鲸与驯养师"><figure><img src="hero-1.jpg" alt="两条白鲸分列驯养师两侧" width="1600" height="900" loading="eager"><figcaption><span class="cap-title">白鲸与驯养师</span></figcaption></figure></li>
-      <li class="polaroid" data-src="g7.jpg" data-cap="珊瑚缸"><figure><img src="g7.jpg" alt="蓝光下的珊瑚礁展缸与游鱼" width="1200" height="1500" loading="lazy"><figcaption><span class="cap-title">珊瑚缸</span></figcaption></figure></li>
-      <li class="polaroid" data-src="hero-3.jpg" data-cap="两条白鲸"><figure><img src="hero-3.jpg" alt="驯养师张开手臂，两条白鲸分列两侧" width="1600" height="900" loading="lazy"><figcaption><span class="cap-title">两条白鲸</span></figcaption></figure></li>
-      <li class="polaroid" data-src="g1.jpg" data-cap="火烈鸟湾"><figure><img src="g1.jpg" alt="火烈鸟低头掠过水面" width="1200" height="1500" loading="lazy"><figcaption><span class="cap-title">火烈鸟湾</span></figcaption></figure></li>
+    <!--
+      照片集组件：新增一个照片集就复制整个 <section class="collection"> 块。
+      横幅左右是拍摄年月，中间是本集名字，条内嵌胶片缩略图；点横幅展开全部缩略图。
+    -->
+    <section class="collection" id="col-harbin" data-collection="harbin">
+      <header class="banner" id="banner-harbin" role="button" tabindex="0" aria-expanded="false" aria-controls="body-harbin">
+        <span class="banner-date banner-date-l">2026 年 12 月</span>
+        <div class="banner-core">
+          <h2 class="banner-title">这一帧哈尔滨</h2>
+          <p class="banner-sub">极地公园 · 海洋馆</p>
+        </div>
+        <span class="banner-date banner-date-r">2026 年 12 月</span>
+        <div class="banner-strip" aria-hidden="true">
+          <div class="banner-strip-track">
+            <img src="thumbs/hero-1.jpg" alt="" width="150" height="150" draggable="false">
+            <img src="thumbs/hero-3.jpg" alt="" width="150" height="150" draggable="false">
+            <img src="thumbs/hero-2.jpg" alt="" width="150" height="150" draggable="false">
+            <img src="thumbs/hero-4.jpg" alt="" width="150" height="150" draggable="false">
+            <img src="thumbs/about-2.jpg" alt="" width="150" height="150" draggable="false">
+            <img src="thumbs/g1.jpg" alt="" width="150" height="150" draggable="false">
+            <img src="thumbs/g2.jpg" alt="" width="150" height="150" draggable="false">
+            <img src="thumbs/g3.jpg" alt="" width="150" height="150" draggable="false">
+            <img src="thumbs/g4.jpg" alt="" width="150" height="150" draggable="false">
+            <img src="thumbs/g5.jpg" alt="" width="150" height="150" draggable="false">
+            <img src="thumbs/g6.jpg" alt="" width="150" height="150" draggable="false">
+            <img src="thumbs/g7.jpg" alt="" width="150" height="150" draggable="false">
+            <img src="thumbs/hero-1.jpg" alt="" width="150" height="150" draggable="false">
+            <img src="thumbs/hero-3.jpg" alt="" width="150" height="150" draggable="false">
+            <img src="thumbs/hero-2.jpg" alt="" width="150" height="150" draggable="false">
+            <img src="thumbs/hero-4.jpg" alt="" width="150" height="150" draggable="false">
+            <img src="thumbs/about-2.jpg" alt="" width="150" height="150" draggable="false">
+            <img src="thumbs/g1.jpg" alt="" width="150" height="150" draggable="false">
+            <img src="thumbs/g2.jpg" alt="" width="150" height="150" draggable="false">
+            <img src="thumbs/g3.jpg" alt="" width="150" height="150" draggable="false">
+            <img src="thumbs/g4.jpg" alt="" width="150" height="150" draggable="false">
+            <img src="thumbs/g5.jpg" alt="" width="150" height="150" draggable="false">
+            <img src="thumbs/g6.jpg" alt="" width="150" height="150" draggable="false">
+            <img src="thumbs/g7.jpg" alt="" width="150" height="150" draggable="false">
+          </div>
+        </div>
+        <button type="button" class="banner-cta">
+          <span class="banner-cta-text">展开全部 12 张</span><span aria-hidden="true">↓</span>
+        </button>
+      </header>
 
-      <li class="polaroid" data-src="hero-2.jpg" data-cap="靠近"><figure><img src="hero-2.jpg" alt="白鲸游到驯养师身边" width="1600" height="900" loading="lazy"><figcaption><span class="cap-title">靠近</span></figcaption></figure></li>
-      <li class="polaroid" data-src="g5.jpg" data-cap="狮子"><figure><img src="g5.jpg" alt="狮子趴在石地上打盹" width="1200" height="1500" loading="lazy"><figcaption><span class="cap-title">狮子</span></figcaption></figure></li>
-      <li class="polaroid" data-src="hero-4.jpg" data-cap="碰了一下"><figure><img src="hero-4.jpg" alt="白鲸亲了一下潜水员" width="1600" height="900" loading="lazy"><figcaption><span class="cap-title">碰了一下</span></figcaption></figure></li>
-      <li class="polaroid" data-src="g4.jpg" data-cap="水豚"><figure><img src="g4.jpg" alt="水豚低头吃草" width="1200" height="1500" loading="lazy"><figcaption><span class="cap-title">水豚</span></figcaption></figure></li>
-
-      <li class="polaroid" data-src="g2.jpg" data-cap="獴群"><figure><img src="g2.jpg" alt="两只獴并排站在石台上" width="1200" height="1500" loading="lazy"><figcaption><span class="cap-title">獴群</span></figcaption></figure></li>
-      <li class="polaroid" data-src="g6.jpg" data-cap="舷窗"><figure><img src="g6.jpg" alt="孩子隔着舷窗看水族箱" width="1200" height="1500" loading="lazy"><figcaption><span class="cap-title">舷窗</span></figcaption></figure></li>
-      <li class="polaroid" data-src="g3.jpg" data-cap="喂食时间"><figure><img src="g3.jpg" alt="浣熊站在喂食管旁" width="1200" height="1500" loading="lazy"><figcaption><span class="cap-title">喂食时间</span></figcaption></figure></li>
-      <li class="polaroid" data-src="about-2.jpg" data-cap="深蓝"><figure><img src="about-2.jpg" alt="潜水员与白鲸同游" width="1200" height="1500" loading="lazy"><figcaption><span class="cap-title">深蓝</span></figcaption></figure></li>
-    </ul>
+      <div class="collection-body" id="body-harbin" hidden>
+        <ul class="cards" id="cards-harbin">
+          <li class="card" data-src="hero-1.jpg" data-title="白鲸与驯养师" data-group="白鲸" data-time="2026.12.03 01:05" data-device="vivo X500 | ZEISS" data-desc="两条白鲸分列驯养师两侧，池面把光切成碎片。">
+            <figure class="card-fig"><img src="cards/hero-1.jpg" alt="两条白鲸分列驯养师两侧" width="480" height="480"></figure><div class="card-text"><p class="card-title">白鲸与驯养师</p></div>
+          </li>
+          <li class="card" data-src="hero-3.jpg" data-title="两条白鲸" data-group="白鲸" data-time="2026.12.03 01:05" data-device="vivo X500 | ZEISS" data-desc="驯养师张开手臂，白鲸从两侧同时靠过来。">
+            <figure class="card-fig"><img src="cards/hero-3.jpg" alt="驯养师张开手臂，两条白鲸分列两侧" width="480" height="480"></figure><div class="card-text"><p class="card-title">两条白鲸</p></div>
+          </li>
+          <li class="card" data-src="hero-2.jpg" data-title="靠近" data-group="白鲸" data-time="2026.12.03 01:05" data-device="vivo X500 | ZEISS" data-desc="白鲸游到镜头前，水下的蓝光漫过整个画面。">
+            <figure class="card-fig"><img src="cards/hero-2.jpg" alt="白鲸游到驯养师身边" width="480" height="480"></figure><div class="card-text"><p class="card-title">靠近</p></div>
+          </li>
+          <li class="card" data-src="hero-4.jpg" data-title="碰了一下" data-group="白鲸" data-time="2026.12.03 01:10" data-device="vivo X500 | ZEISS" data-desc="潜水员探进水里，白鲸迎上来碰了碰他。">
+            <figure class="card-fig"><img src="cards/hero-4.jpg" alt="白鲸亲了一下潜水员" width="480" height="480"></figure><div class="card-text"><p class="card-title">碰了一下</p></div>
+          </li>
+          <li class="card" data-src="about-2.jpg" data-title="深蓝" data-group="白鲸" data-time="2026.12.03 01:10" data-device="vivo X500 | ZEISS" data-desc="同一次演出，潜水员与白鲸在水里并行。">
+            <figure class="card-fig"><img src="cards/about-2.jpg" alt="潜水员与白鲸同游" width="480" height="480"></figure><div class="card-text"><p class="card-title">深蓝</p></div>
+          </li>
+          <li class="card" data-src="g1.jpg" data-title="火烈鸟湾" data-group="火烈鸟与馆内" data-time="2026.12.05 15:59" data-device="vivo X200s" data-desc="低头掠过水面，粉色的腿在水里排成一片。">
+            <figure class="card-fig"><img src="cards/g1.jpg" alt="火烈鸟低头掠过水面" width="480" height="480"></figure><div class="card-text"><p class="card-title">火烈鸟湾</p></div>
+          </li>
+          <li class="card" data-src="g2.jpg" data-title="獴群" data-group="走兽" data-time="2026.12.03 01:24" data-device="vivo X500 | ZEISS" data-desc="两只獴并排站在石台上，像在等谁先动。">
+            <figure class="card-fig"><img src="cards/g2.jpg" alt="两只獴并排站在石台上" width="480" height="480"></figure><div class="card-text"><p class="card-title">獴群</p></div>
+          </li>
+          <li class="card" data-src="g3.jpg" data-title="喂食时间" data-group="走兽" data-time="2026.12.03 01:26" data-device="vivo X500 | ZEISS" data-desc="浣熊守在喂食管旁边，等一场不属于它的晚餐。">
+            <figure class="card-fig"><img src="cards/g3.jpg" alt="浣熊站在喂食管旁" width="480" height="480"></figure><div class="card-text"><p class="card-title">喂食时间</p></div>
+          </li>
+          <li class="card" data-src="g4.jpg" data-title="水豚" data-group="走兽" data-time="2026.12.05 16:04" data-device="vivo X200s" data-desc="水豚低头吃草，对围观毫无兴趣。">
+            <figure class="card-fig"><img src="cards/g4.jpg" alt="水豚低头吃草" width="480" height="480"></figure><div class="card-text"><p class="card-title">水豚</p></div>
+          </li>
+          <li class="card" data-src="g5.jpg" data-title="狮子" data-group="走兽" data-time="2026.12.03 01:39" data-device="vivo X500 | ZEISS" data-desc="狮子趴在石地上睡到不打算起来。">
+            <figure class="card-fig"><img src="cards/g5.jpg" alt="狮子趴在石地上打盹" width="480" height="480"></figure><div class="card-text"><p class="card-title">狮子</p></div>
+          </li>
+          <li class="card" data-src="g6.jpg" data-title="舷窗" data-group="火烈鸟与馆内" data-time="2026.12.03 01:18" data-device="vivo X500 | ZEISS" data-desc="孩子隔着舷窗看水族箱，指尖贴在玻璃上。">
+            <figure class="card-fig"><img src="cards/g6.jpg" alt="孩子隔着舷窗看水族箱" width="480" height="480"></figure><div class="card-text"><p class="card-title">舷窗</p></div>
+          </li>
+          <li class="card" data-src="g7.jpg" data-title="珊瑚缸" data-group="火烈鸟与馆内" data-time="2026.12.03 01:18" data-device="vivo X500 | ZEISS" data-desc="蓝光下的珊瑚礁展缸，游鱼穿过光斑。">
+            <figure class="card-fig"><img src="cards/g7.jpg" alt="蓝光下的珊瑚礁展缸与游鱼" width="480" height="480"></figure><div class="card-text"><p class="card-title">珊瑚缸</p></div>
+          </li>
+        </ul>
+      </div>
+    </section>
 
     <p class="page-foot">全部照片由 deyerong 使用手机拍摄，未经后期合成 · 站点托管于 GitHub Pages</p>
   </section>
@@ -74,21 +159,19 @@
   <section class="view view-about" id="about" aria-label="关于我">
     <div class="about-grid">
       <figure class="about-photo">
-        <img src="about-1.jpg" alt="deyerong 站在蓝色的墙前面" width="1200" height="1500" loading="lazy">
+        <img src="about-1.jpg" alt="deyerong 站在蓝色的墙前面" width="1200" height="1500">
         <figcaption>2026.12 · 极地公园</figcaption>
       </figure>
 
       <div class="about-body">
         <h2 class="about-title">关于我</h2>
-        <p class="about-lead">白天在实验室和球场之间，其余时间在取景框后面。</p>
-        <p class="about-text">我叫 deyerong，黑龙江科技大学材料学院大二学生，打棒球，拍照只用手机。这 12 张照片来自同一个下午的两趟馆：白鲸在深蓝色的水里绕着驯养师游，火烈鸟低头找吃的，狮子在石头上睡到不打算起来。</p>
-        <p class="about-text">摄影对我来说不是另一件正事，是把普通的一天多留一份证据。</p>
+        <p class="about-lead">我是德业荣，一个棒球投手。</p>
+        <p class="about-text">投球讲究节奏和落点，拍照也是同一件事：喜欢等那个对的瞬间。白鲸从深蓝色的水里绕着驯养师游，火烈鸟低头找吃的，狮子在石头上睡到不打算起来。这些东西值得有人认真看。</p>
+        <p class="about-text">我也喜欢追名逐利。把东西做到自己满意，然后让它被更多人看见。这面墙就是从这儿长出来的。</p>
 
         <dl class="about-facts">
-          <div class="afact"><dt>身份</dt><dd>材料学院 · 大二 · 棒球投手</dd></div>
-          <div class="afact"><dt>器材</dt><dd>vivo X500 | ZEISS</dd></div>
-          <div class="afact"><dt>常去</dt><dd>哈尔滨极地公园·海洋馆</dd></div>
-          <div class="afact"><dt>代码</dt><dd><a href="https://github.com/deyerong" target="_blank" rel="noopener">github.com/deyerong ↗</a></dd></div>
+          <div class="afact"><dt>器材</dt><dd>vivo X500 | ZEISS · vivo X200s</dd></div>
+          <div class="afact"><dt>拍摄</dt><dd>2026.12.03 – 12.05</dd></div>
         </dl>
       </div>
     </div>
@@ -101,13 +184,13 @@
   <button type="button" class="lb-close" id="lbClose" aria-label="关闭">×</button>
   <button type="button" class="lb-nav lb-prev" id="lbPrev" aria-label="上一张">‹</button>
   <figure class="lb-figure">
-    <img id="lbImg" alt="">
+    <img id="lbImg" alt="" draggable="false">
     <figcaption id="lbCap"></figcaption>
   </figure>
   <button type="button" class="lb-nav lb-next" id="lbNext" aria-label="下一张">›</button>
   <p class="lb-count" id="lbCount" aria-live="polite"></p>
 </div>
 
-<script src="main.js?v=20261215"></script>
+<script src="main.js?v=20261216"></script>
 </body>
 </html>
