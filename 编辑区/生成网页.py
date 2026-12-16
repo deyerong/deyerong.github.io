@@ -323,7 +323,6 @@ def build_html(cfg, css_name, js_name):
   </nav>
 
   <a class="toplink" href="%(github)s" target="_blank" rel="noopener">GitHub<span aria-hidden="true">↗</span></a>
-  <a class="toplink toplink-share" href="%(share_photos)s">分享照片</a>
   <a class="toplink toplink-share" href="%(share_files)s">分享文件</a>
 </header>
 
@@ -410,7 +409,6 @@ def build_html(cfg, css_name, js_name):
         title_html=title_html,
         foot=esc(site.get("页脚", "")),
         github=esc(site.get("GitHub链接", "https://github.com/deyerong")),
-        share_photos=esc(site.get("分享照片链接", "share/photos/")),
         share_files=esc(site.get("分享文件链接", "share/files/")),
         cols=cols_html,
         aboutimg=esc(about.get("照片", "")),

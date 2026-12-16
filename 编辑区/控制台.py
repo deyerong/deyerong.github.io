@@ -501,7 +501,7 @@ def share_state():
     for p in conf["授权人"]:
         people.append({
             "姓名": p.get("姓名", ""),
-            "身份": p.get("身份", ""),
+            "备注": p.get("备注", ""),
             "备注": p.get("备注", ""),
             "密钥": p.get("密钥明文", ""),
             "启用": p.get("启用", True),
@@ -543,8 +543,7 @@ def share_add_person(payload):
     spec = importlib.util.spec_from_file_location("sp", SHARE_SCRIPT)
     sp = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(sp)
-    rec, _ = sp.add_person(name, note=payload.get("备注", ""),
-                           role=payload.get("身份", ""))
+    rec, _ = sp.add_person(name, note=payload.get("备注", ""))
     return {"ok": True, "姓名": rec["姓名"], "密钥": rec["密钥明文"]}
 
 

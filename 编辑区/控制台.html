@@ -330,8 +330,8 @@
     <div class="block">
       <h2 class="sec">分享照片</h2>
       <div class="hint" style="margin-bottom:12px">
-        给指定的人发<b>照片作品集</b>。每人一份专属页面，
-        照片里烧进他的姓名水印。对方在主页点「分享照片」进入。
+        <b>只在本地使用，不上线。</b>给指定的人发照片作品集：每人一份专属页面，
+        照片里烧进他的姓名水印。生成后把本地链接发给他。
       </div>
 
       <div class="share-sec">接收人</div>
@@ -374,8 +374,8 @@
           <input id="spName" placeholder="例：李庆妍">
         </div>
         <div class="field">
-          <label>身份（可选）</label>
-          <input id="spRole" placeholder="例：评委">
+          <label>备注（可选）</label>
+          <input id="spRole" placeholder="例：期末复习资料">
         </div>
       </div>
       <button class="btn" id="btnAddPerson">添加授权人</button>
@@ -563,7 +563,7 @@ function renderShare(st, scanItems) {
       return `<div class="sp-item ${p['启用'] ? '' : 'off'}">
         <div class="sp-row">
           <span class="sp-name">${esc(p['姓名'])}</span>
-          ${p['身份'] ? `<span class="sp-role">${esc(p['身份'])}</span>` : ''}
+          ${p['备注'] ? `<span class="sp-role">${esc(p['备注'])}</span>` : ''}
           <button class="sp-mini" data-act="toggle" data-n="${esc(p['姓名'])}">
             ${p['启用'] ? '停用' : '启用'}</button>
         </div>
@@ -1004,7 +1004,7 @@ $('#btnAddPerson').onclick = async () => {
   if (!name) { toast('先填姓名', true); return; }
   try {
     const r = await post('/api/share-add-person', {
-      '姓名': name, '身份': $('#spRole').value.trim()
+      '姓名': name, '备注': $('#spRole').value.trim()
     });
     if (!r.ok) { toast(r.msg || '添加失败', true); return; }
     toast('已生成密钥：' + r['密钥']);

@@ -96,7 +96,7 @@ def save_conf(conf):
     write_json(CONF, conf)
 
 
-def add_person(name, note="", role=""):
+def add_person(name, note=""):
     conf = load_conf()
     for p in conf["授权人"]:
         if p["姓名"] == name:
@@ -106,7 +106,6 @@ def add_person(name, note="", role=""):
     p = {
         "姓名": name,
         "备注": note,
-        "身份": role,
         "密钥明文": key,
         "盐": b64e(salt),
         "迭代": PBKDF2_ITER,
@@ -211,6 +210,21 @@ def build_share():
             })
         manifest[str(pi)] = entries
 
+    # ---- 清理不再使用的旧密文 ----
+    # 配置里删掉的文件 / 删掉的人，对应的 .bin 必须删掉，
+    # 否则仓库里会残留能用旧密钥解开的文件。
+    used_bins = set()
+    for entries in manifest.values():
+        for e in entries:
+            used_bins.add(os.path.basename(e["enc"]))
+    removed = 0
+    for fn in os.listdir(enc_dir):
+        if fn.endswith(".bin") and fn not in used_bins:
+            os.remove(os.path.join(enc_dir, fn))
+            removed += 1
+    if removed:
+        log("  清理了 %d 个不再使用的旧密文" % removed)
+
     # ---- 授权人元数据（不含密钥明文，只含校验哈希）----
     auth = []
     for pi, person in enumerate(people):
@@ -219,7 +233,6 @@ def build_share():
         auth.append({
             "i": pi,
             "姓名": person["姓名"],
-            "身份": person.get("身份", ""),
             "备注": person.get("备注", ""),
             "salt": person["盐"],
             "iter": person.get("迭代", PBKDF2_ITER),
@@ -263,7 +276,7 @@ PAGE_HTML = r"""<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>分享文件 · 德业荣的照片墙</title>
+<title>朋友的文件 · 德业荣的照片墙</title>
 <meta name="robots" content="noindex, nofollow, noarchive, noimageindex">
 <meta name="referrer" content="no-referrer">
 <style>
@@ -314,7 +327,14 @@ body.locked{overflow:hidden;}
   position:sticky;top:0;z-index:20;backdrop-filter:blur(10px);}
 .bar-title{font-size:15px;font-weight:600;}
 .bar-title span{color:var(--muted);font-weight:400;font-size:13px;margin-left:8px;}
-.bar-who{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);}
+.bar-tools{margin-left:auto;display:flex;align-items:center;gap:6px;}
+.bar-who{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);}
+.bar-sep{width:1px;height:18px;background:var(--line);margin:0 4px;}
+.page-jump{width:56px;background:#0e0d0c;border:1px solid var(--line);color:var(--text);
+  border-radius:8px;padding:5px 8px;font-size:13px;font-family:inherit;outline:none;
+  text-align:center;}
+.page-jump:focus{border-color:#6b675f;}
+.bar-btn.mini{padding:3px 9px;font-size:12px;}
 .bar-who b{color:var(--text);font-weight:600;}
 .bar-btn{background:transparent;border:1px solid var(--line);color:var(--muted);
   border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer;font-family:inherit;}
@@ -339,11 +359,12 @@ body.locked{overflow:hidden;}
 .reader::-webkit-scrollbar-thumb{background:#33302c;border-radius:6px;}
 .pages{padding:26px 0 90px;display:flex;flex-direction:column;align-items:center;gap:22px;}
 .page-wrap{position:relative;box-shadow:0 10px 40px rgba(0,0,0,.6);background:#fff;}
+.page-wrap.placeholder{background:#1a1917;display:flex;align-items:center;justify-content:center;}
+.ph-text{color:#5f5c56;font-size:13px;letter-spacing:.06em;}
 .page-wrap canvas{display:block;max-width:100%;height:auto;}
 /* 铺满页面的水印层 */
-.wm{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5;}
-/* 单个 SVG 平铺层，比上百个 span 省内存得多 */
-.wm svg{position:absolute;left:0;top:0;width:100%;height:100%;}
+.wm{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5;
+  background-repeat:repeat;}
 .wm-lite{position:absolute;inset:0;pointer-events:none;z-index:6;}
 .wm-lite i{position:absolute;right:12px;bottom:9px;font-style:normal;font-size:12px;
   color:rgba(0,0,0,.45);letter-spacing:.04em;
@@ -366,7 +387,7 @@ body.locked{overflow:hidden;}
   <form class="gate-card" id="gateForm" autocomplete="off">
     <div class="gate-logo">DEYERONG · SHARED FILES</div>
     <h1 class="gate-title">分享文件</h1>
-    <p class="gate-sub">输入作者提供的密钥与姓名，即可查看分享给你的文件。<br>页面全程加水印，请勿转发或外传。</p>
+    <p class="gate-sub">输入作者发给你的密钥与姓名，就能查看分享给你的文件。</p>
     <div class="field">
       <label>密钥</label>
       <input id="fKey" type="password" placeholder="请输入密钥" spellcheck="false" autocomplete="off">
@@ -385,9 +406,18 @@ body.locked{overflow:hidden;}
 <div id="app">
   <header class="bar">
     <div class="bar-title">分享文件<span id="fcount"></span></div>
+    <div class="bar-tools">
+      <button class="bar-btn" id="zoomOut" type="button" title="缩小">−</button>
+      <span class="bar-btn" id="zoomLabel" style="cursor:default">100%</span>
+      <button class="bar-btn" id="zoomIn" type="button" title="放大">+</button>
+      <span class="bar-sep"></span>
+      <input id="pageJump" class="page-jump" type="number" min="1" value="1" aria-label="跳到页码">
+      <span class="bar-btn" id="pageTotal" style="cursor:default">/ —</span>
+      <span class="bar-sep"></span>
+      <button class="bar-btn" id="menuToggle" type="button">文件列表</button>
+    </div>
     <div class="bar-who">
       <span>当前访问者</span><b id="who">—</b>
-      <button class="bar-btn" id="menuToggle" type="button">文件列表</button>
     </div>
   </header>
   <div class="wrap">
@@ -510,7 +540,7 @@ function enter(person, key){
   gate.classList.add('hide');
   app.classList.add('on');
   document.body.classList.remove('locked');
-  $('#who').textContent = person.姓名 + (person.身份 ? '（'+person.身份+'）' : '');
+  $('#who').textContent = person.姓名;
   $('#fcount').textContent = CURRENT_FILES.length + ' 份';
   if(CURRENT_FILES.length) openFile(CURRENT_FILES[0].id);
 }
@@ -525,31 +555,98 @@ function renderMenu(){
 }
 
 // ---------- 打开文件 ----------
+// 懒加载：先建占位（按页高），滚动到附近才渲染。
+// 72 页一次性渲染会产生 3 万个 DOM 节点，滚动会卡死。
+let RENDER = {doc:null, scale:1.25, pending:new Set(), done:new Set()};
+
 async function openFile(id){
   const entry = CURRENT_FILES.find(f => f.id === id);
   if(!entry) return;
   renderedId = id;
   menuList.querySelectorAll('.menu-item').forEach(b => b.classList.toggle('on', b.dataset.id===id));
-  pagesEl.innerHTML = '<div style="color:#6f6c66;padding:60px;font-size:14px;">正在解密并渲染…</div>';
+  pagesEl.innerHTML = '<div style="color:#6f6c66;padding:60px;font-size:14px;">正在解密…</div>';
 
   try{
     const buf = await fetch(entry.enc, {cache:'no-store'}).then(r=>r.arrayBuffer());
     const plain = await decryptBytes(new Uint8Array(buf), entry);
     const doc = await pdfjsLib.getDocument({data: plain}).promise;
+    RENDER = {doc:doc, scale:1.25, pending:new Set(), done:new Set()};
+
+    // 先取第一页尺寸，其余按同尺寸估算占位
+    const first = await doc.getPage(1);
+    const vp0 = first.getViewport({scale:RENDER.scale});
+    const ph = Math.round(vp0.height);
+    const pw = Math.round(vp0.width);
+
     pagesEl.innerHTML = '';
     for(let i=1;i<=doc.numPages;i++){
-      const page = await doc.getPage(i);
-      const vp = page.getViewport({scale: 1.35});
-      const wrap = document.createElement('div'); wrap.className='page-wrap';
-      const cv = document.createElement('canvas');
-      cv.width = vp.width; cv.height = vp.height;
-      wrap.appendChild(cv);
+      const wrap = document.createElement('div');
+      wrap.className='page-wrap placeholder';
+      wrap.style.width = pw+'px';
+      wrap.style.height = ph+'px';
+      wrap.dataset.page = i;
+      const ph2 = document.createElement('div');
+      ph2.className='ph-text';
+      ph2.textContent = i + ' / ' + doc.numPages;
+      wrap.appendChild(ph2);
       pagesEl.appendChild(wrap);
-      await page.render({canvasContext: cv.getContext('2d'), viewport: vp}).promise;
-      overlayWatermark(wrap, CURRENT.姓名);
+      RENDER.pending.add(i);
     }
+    $('#pageTotal').textContent = '/ ' + doc.numPages;
+    $('#pageJump').max = doc.numPages;
+    $('#pageJump').value = 1;
+    // 立即渲染可见的前几页
+    renderVisible();
   }catch(e){
     pagesEl.innerHTML = '<div style="color:#e89a86;padding:60px;font-size:14px;">打开失败：'+e.message+'</div>';
+  }
+}
+
+// 渲染滚动视野附近的页
+async function renderVisible(){
+  const doc = RENDER.doc;
+  if(!doc) return;
+  const reader = document.getElementById('reader');
+  const top = reader.scrollTop;
+  const bottom = top + reader.clientHeight;
+  const wraps = pagesEl.querySelectorAll('.page-wrap');
+
+  const jobs = [];
+  const LIMIT = 3;                 // 单次滚动最多渲染 3 页
+  for(const wrap of wraps){
+    const i = parseInt(wrap.dataset.page, 10);
+    if(RENDER.done.has(i) || !RENDER.pending.has(i)) continue;
+    const rt = wrap.offsetTop;
+    const rb = rt + wrap.offsetHeight;
+    // 上下各留半屏余量（范围太大会一次渲染十几页，阻塞滚动）
+    const margin = reader.clientHeight * 0.5;
+    if(rb < top - margin || rt > bottom + margin) continue;
+    RENDER.pending.delete(i);
+    jobs.push(renderOne(i, wrap));
+    if(jobs.length >= LIMIT) break;
+  }
+  if(jobs.length) {
+    await Promise.all(jobs);
+    // 队列里还有就继续，但让出一帧，避免卡住滚动
+    if(RENDER.pending.size) setTimeout(renderVisible, 60);
+  }
+}
+
+async function renderOne(i, wrap){
+  try{
+    const page = await RENDER.doc.getPage(i);
+    const vp = page.getViewport({scale:RENDER.scale});
+    const cv = document.createElement('canvas');
+    cv.width = vp.width; cv.height = vp.height;
+    wrap.innerHTML = '';
+    wrap.appendChild(cv);
+    await page.render({canvasContext: cv.getContext('2d'), viewport: vp}).promise;
+    wrap.style.width = Math.round(vp.width)+'px';
+    wrap.style.height = Math.round(vp.height)+'px';
+    overlayWatermark(wrap, CURRENT.姓名);
+    RENDER.done.add(i);
+  }catch(e){
+    wrap.innerHTML = '<div class="ph-text">第 '+i+' 页渲染失败</div>';
   }
 }
 
@@ -575,22 +672,17 @@ function overlayWatermark(wrap, who){
   const now = new Date();
   const stamp = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0')
     +' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
-  const text = who + ' · 授权查看 · ' + stamp;
-  const w = wrap.offsetWidth || 800, h = wrap.offsetHeight || 1100;
+  const text = who + ' · ' + stamp;
 
-  // 用一个 SVG 平铺整页：一个节点代替上百个 span
-  const stepX = 210, stepY = 105;
-  const lines = [];
-  for(let y=-h; y<h*2; y+=stepY){
-    for(let x=-w; x<w*2; x+=stepX){
-      lines.push('<text x="'+x+'" y="'+y+'" transform="rotate(-28 '+x+' '+y+')"'
-        + ' font-size="14" fill="rgba(0,0,0,0.26)" letter-spacing="0.5">'
-        + escXml(text) + '</text>');
-    }
-  }
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'">'
-    + lines.join('') + '</svg>';
-  wm.innerHTML = svg;
+  // 用一张小尺寸的 SVG 图平铺整页：background-repeat 平铺，
+  // 一个 DOM 节点、零子节点 —— 比生成上百个 <text> 快得多。
+  const TW = 340, TH = 150;
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="'+TW+'" height="'+TH+'">'
+    + '<text x="20" y="78" transform="rotate(-28 20 78)" font-family="sans-serif" '
+    + 'font-size="15" fill="rgba(0,0,0,0.30)" letter-spacing="0.5">'
+    + escXml(text) + '</text></svg>';
+  const uri = 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+  wm.style.backgroundImage = uri;
 
   const lite = document.createElement('div'); lite.className='wm-lite';
   lite.innerHTML = '<i>'+escXml(who)+' · '+escXml(stamp)+'</i>';
@@ -608,6 +700,64 @@ document.addEventListener('dragstart', e => { if(CURRENT) e.preventDefault(); })
 document.addEventListener('keydown', e => {
   if(CURRENT && (e.ctrlKey||e.metaKey) && ['s','p','S','P'].includes(e.key)) e.preventDefault();
 });
+// ---------- 缩放 ----------
+function setScale(next){
+  next = Math.max(0.6, Math.min(2.2, next));
+  if(Math.abs(next - RENDER.scale) < 0.01) return;
+  RENDER.scale = next;
+  $('#zoomLabel').textContent = Math.round(next/1.25*100) + '%';
+  // 已渲染的页重画，未渲染的页按新比例重算占位高度
+  const doc = RENDER.doc;
+  if(!doc) return;
+  RENDER.done.clear();
+  RENDER.pending.clear();
+  const wraps = [...pagesEl.querySelectorAll('.page-wrap')];
+  // 先按第一页算新高度
+  doc.getPage(1).then(p1 => {
+    const vp = p1.getViewport({scale:next});
+    const ph = Math.round(vp.height), pw = Math.round(vp.width);
+    wraps.forEach(w => {
+      w.style.width = pw+'px';
+      w.style.height = ph+'px';
+      w.classList.add('placeholder');
+      w.innerHTML = '<div class="ph-text">'+w.dataset.page+'</div>';
+      RENDER.pending.add(parseInt(w.dataset.page,10));
+    });
+    renderVisible();
+  });
+}
+
+$('#zoomIn').onclick = () => setScale(RENDER.scale + 0.15);
+$('#zoomOut').onclick = () => setScale(RENDER.scale - 0.15);
+
+// ---------- 页码跳转 ----------
+$('#pageJump').addEventListener('change', () => {
+  const n = parseInt($('#pageJump').value, 10);
+  const w = pagesEl.querySelector('.page-wrap[data-page="'+n+'"]');
+  if(w) w.scrollIntoView({behavior:'smooth', block:'start'});
+});
+
+// 滚动时更新当前页码
+function updateCurrentPage(){
+  const reader = document.getElementById('reader');
+  const mid = reader.scrollTop + reader.clientHeight*0.3;
+  const wraps = [...pagesEl.querySelectorAll('.page-wrap')];
+  let cur = 1;
+  for(const w of wraps){
+    if(w.offsetTop <= mid) cur = parseInt(w.dataset.page,10);
+    else break;
+  }
+  if(document.activeElement !== $('#pageJump')) $('#pageJump').value = cur;
+}
+
+// 滚动时按需渲染
+let scrollTick = false;
+document.getElementById('reader').addEventListener('scroll', () => {
+  if(scrollTick) return;
+  scrollTick = true;
+  requestAnimationFrame(() => { scrollTick = false; renderVisible(); updateCurrentPage(); });
+}, {passive:true});
+
 $('#menuToggle').onclick = () => {
   document.querySelector('.wrap').classList.toggle('menu-open');
   $('#menu').scrollIntoView({behavior:'smooth'});
