@@ -366,6 +366,111 @@ def upload_photos(collection_id, files, meta):
     return {"ok": True, "added": added, "folder": os.path.relpath(folder, ROOT).replace("\\", "/")}
 
 
+# ============================================================ 分享照片（作品集）
+
+PHOTO_CONF = os.path.join(EDIT, "分发配置.json")
+PHOTO_SCRIPT = os.path.join(EDIT, "生成分发页.py")
+
+
+def _photo_conf():
+    if not os.path.isfile(PHOTO_CONF):
+        return {"接收人": []}
+    with open(PHOTO_CONF, "r", encoding="utf-8") as f:
+        d = json.load(f)
+    d.setdefault("接收人", [])
+    return d
+
+
+def _write_photo_conf(d):
+    with open(PHOTO_CONF, "w", encoding="utf-8") as f:
+        json.dump(d, f, ensure_ascii=False, indent=2)
+
+
+def photo_state():
+    """照片分发的当前状态。"""
+    conf = _photo_conf()
+    people = []
+    for r in conf["接收人"]:
+        people.append({
+            "姓名": r.get("姓名", ""),
+            "用途": r.get("用途", ""),
+            "备注": r.get("备注", ""),
+            "密钥": r.get("密钥明文", ""),
+            "token": r.get("token", ""),
+            "编号": r.get("编号", ""),
+            "日期": r.get("日期", ""),
+            "已停用": r.get("已停用", False),
+            "设备码白名单": r.get("设备码白名单", []),
+        })
+    photos_dir = os.path.join(ROOT, "share", "photos")
+    built = 0
+    if os.path.isdir(photos_dir):
+        for d in os.listdir(photos_dir):
+            if os.path.isfile(os.path.join(photos_dir, d, "index.html")):
+                built += 1
+    return {
+        "people": people,
+        "built": built,
+        "url": "https://deyerong.github.io/share/photos/",
+        "pageExists": os.path.isfile(os.path.join(photos_dir, "index.html")),
+    }
+
+
+def photo_add_person(payload):
+    """新增照片分发的接收人，返回密钥。"""
+    name = (payload.get("姓名") or "").strip()
+    use = (payload.get("用途") or "仅供本人查看").strip()
+    if not name:
+        return {"ok": False, "msg": "请填写姓名"}
+    conf = _photo_conf()
+    for r in conf["接收人"]:
+        if r.get("姓名") == name:
+            return {"ok": False, "msg": "该姓名已存在（密钥见列表）"}
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("pd", PHOTO_SCRIPT)
+    pd = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pd)
+    rec = pd.add_recipient(name, use, note=payload.get("备注", ""))
+    return {"ok": True, "姓名": rec["姓名"], "密钥": rec["密钥明文"]}
+
+
+def photo_toggle_person(payload):
+    name = (payload.get("姓名") or "").strip()
+    conf = _photo_conf()
+    for r in conf["接收人"]:
+        if r.get("姓名") == name:
+            r["已停用"] = not r.get("已停用", False)
+            _write_photo_conf(conf)
+            return {"ok": True, "已停用": r["已停用"]}
+    return {"ok": False, "msg": "找不到该接收人"}
+
+
+def photo_bind_device(payload):
+    """把设备码加入该接收人的白名单。"""
+    name = (payload.get("姓名") or "").strip()
+    code = (payload.get("设备码") or "").strip().upper().replace("-", "")
+    if not code:
+        return {"ok": False, "msg": "请填写设备码"}
+    conf = _photo_conf()
+    for r in conf["接收人"]:
+        if r.get("姓名") == name:
+            lst = r.setdefault("设备码白名单", [])
+            if code not in lst:
+                lst.append(code)
+            _write_photo_conf(conf)
+            return {"ok": True, "设备码白名单": lst}
+    return {"ok": False, "msg": "找不到该接收人"}
+
+
+def photo_build():
+    """重新生成分发页（含水印图片）。"""
+    if not os.path.isfile(PHOTO_SCRIPT):
+        return {"ok": False, "msg": "找不到生成分发页脚本"}
+    rc, out = run([sys.executable, PHOTO_SCRIPT], ROOT, timeout=900)
+    ok = "生成分发页" in out
+    return {"ok": ok, "msg": "已生成分发页" if ok else out.strip()[-500:]}
+
+
 # ============================================================ 分享文件（PDF）
 
 SHARE_CONF = os.path.join(EDIT, "分享配置.json")
@@ -646,6 +751,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if p == "/api/config":
             return self._json(read_config())
 
+        # ---- 分享照片 ----
+        if p == "/api/photo-state":
+            return self._json(photo_state())
+
         # ---- 分享文件（PDF）----
         if p == "/api/share-state":
             return self._json(share_state())
@@ -668,6 +777,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if p.startswith("/site/"):
             rel = unquote(p[len("/site/"):])
             full = os.path.normpath(os.path.join(SITE, *rel.split("/")))
+            # 目录路径自动补 index.html（本地预览与线上行为一致）
+            if full.startswith(SITE) and os.path.isdir(full):
+                idx = os.path.join(full, "index.html")
+                if os.path.isfile(idx):
+                    full = idx
             if not full.startswith(SITE) or not os.path.isfile(full):
                 return self._json({"ok": False}, 404)
             ext = os.path.splitext(full)[1].lower()
@@ -778,6 +892,19 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
         if u.path == "/api/new-collection":
             return self._json(new_collection(payload))
+
+        # ---- 分享照片 ----
+        if u.path == "/api/photo-add-person":
+            return self._json(photo_add_person(payload))
+
+        if u.path == "/api/photo-toggle-person":
+            return self._json(photo_toggle_person(payload))
+
+        if u.path == "/api/photo-bind-device":
+            return self._json(photo_bind_device(payload))
+
+        if u.path == "/api/photo-build":
+            return self._json(photo_build())
 
         # ---- 分享文件（PDF）----
         if u.path == "/api/share-add-person":

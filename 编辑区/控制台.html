@@ -328,9 +328,40 @@
     <div class="divider"></div>
 
     <div class="block">
+      <h2 class="sec">分享照片</h2>
+      <div class="hint" style="margin-bottom:12px">
+        给指定的人发<b>照片作品集</b>。每人一份专属页面，
+        照片里烧进他的姓名水印。对方在主页点「分享照片」进入。
+      </div>
+
+      <div class="share-sec">接收人</div>
+      <div id="photoPeople"></div>
+
+      <div class="row2" style="margin-top:12px">
+        <div class="field">
+          <label>姓名</label>
+          <input id="ppName" placeholder="例：李庆妍">
+        </div>
+        <div class="field">
+          <label>用途</label>
+          <input id="ppUse" placeholder="例：评审专用 · 禁止转发">
+        </div>
+      </div>
+      <button class="btn" id="btnAddPhotoPerson">添加接收人</button>
+
+      <div class="btn-row" style="margin-top:14px">
+        <button class="btn primary" id="btnPhotoBuild">生成分发页</button>
+        <button class="btn" id="btnPhotoOpen">预览</button>
+      </div>
+      <div class="share-url" id="photoUrl"></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="block">
       <h2 class="sec">分享文件</h2>
       <div class="hint" style="margin-bottom:12px">
-        给指定的人发 PDF。对方在你的主页点「分享文件」，
+        给指定的人发 <b>PDF</b>。对方在主页点「分享文件」，
         输入<b>密钥 + 姓名</b>就能在网页里直接看，页面全程铺水印。
       </div>
 
@@ -457,6 +488,61 @@ function toast(msg, err) {
   t.className = 'toast show' + (err ? ' err' : '');
   clearTimeout(t._t);
   t._t = setTimeout(() => t.className = 'toast', 2600);
+}
+
+/* ---------------- 分享照片（作品集） ---------------- */
+async function loadPhoto() {
+  const st = await get('/api/photo-state');
+  renderPhoto(st);
+}
+
+function renderPhoto(st) {
+  const box = $('#photoPeople');
+  if (!st.people.length) {
+    box.innerHTML = '<p class="hint" style="margin:0">还没有接收人。</p>';
+  } else {
+    box.innerHTML = st.people.map(p => {
+      const devs = (p['设备码白名单'] || []);
+      const tok = p['token'] ? `share/photos/${p['token']}/` : '';
+      return `<div class="sp-item ${p['已停用'] ? 'off' : ''}">
+        <div class="sp-row">
+          <span class="sp-name">${esc(p['姓名'])}</span>
+          <span class="sp-role">${esc(p['用途'])}</span>
+          <button class="sp-mini" data-act="toggle" data-n="${esc(p['姓名'])}">
+            ${p['已停用'] ? '启用' : '停用'}</button>
+        </div>
+        <div class="sp-key">${esc(p['密钥'] || '（密钥已隐藏）')}</div>
+        ${tok ? `<div class="sp-dev">专属链接：<code>${esc(tok)}</code></div>` : ''}
+        <div class="sp-dev">
+          ${devs.length
+            ? '已绑定设备：' + devs.map(d => `<code>${esc(d)}</code>`).join(' ')
+            : '未绑定设备'}
+          <button class="sp-mini" style="margin:0" data-act="bind" data-n="${esc(p['姓名'])}">开通设备</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    box.querySelectorAll('.sp-mini[data-act]').forEach(b => {
+      b.onclick = async () => {
+        const n = b.dataset.n;
+        if (b.dataset.act === 'toggle') {
+          await post('/api/photo-toggle-person', { '姓名': n });
+          toast('已更新');
+        } else if (b.dataset.act === 'bind') {
+          const code = prompt('把对方的「本机设备码」粘进来：');
+          if (!code) return;
+          const r = await post('/api/photo-bind-device', { '姓名': n, '设备码': code.trim() });
+          toast(r.ok ? '已绑定该设备' : (r.msg || '失败'), !r.ok);
+        }
+        await loadPhoto();
+      };
+    });
+  }
+
+  $('#photoUrl').innerHTML = st.pageExists
+    ? `分发入口：<a href="${st.url}" target="_blank" rel="noopener">${st.url}</a><br>
+       已生成 ${st.built} 份专属页`
+    : '还没生成分发页。点上面的「生成分发页」。';
 }
 
 /* ---------------- 分享文件（PDF） ---------------- */
@@ -879,6 +965,39 @@ $('#btnPreview').onclick = () => {
   window.open('/site/index.html?v=' + Date.now(), '_blank');
 };
 
+/* ---------------- 分享照片 ---------------- */
+$('#btnAddPhotoPerson').onclick = async () => {
+  const name = $('#ppName').value.trim();
+  if (!name) { toast('先填姓名', true); return; }
+  try {
+    const r = await post('/api/photo-add-person', {
+      '姓名': name, '用途': $('#ppUse').value.trim()
+    });
+    if (!r.ok) { toast(r.msg || '添加失败', true); return; }
+    toast('已生成密钥：' + r['密钥']);
+    $('#ppName').value = '';
+    $('#ppUse').value = '';
+    await loadPhoto();
+  } catch (e) { toast('添加失败：' + e.message, true); }
+};
+
+$('#btnPhotoBuild').onclick = async () => {
+  const btn = $('#btnPhotoBuild');
+  btn.disabled = true;
+  btn.textContent = '生成中…';
+  try {
+    const r = await post('/api/photo-build', {});
+    toast(r.ok ? '已生成分发页' : (r.msg || '生成失败'), !r.ok);
+    await loadPhoto();
+  } catch (e) { toast('生成失败：' + e.message, true); }
+  btn.disabled = false;
+  btn.textContent = '生成分发页';
+};
+
+$('#btnPhotoOpen').onclick = () => {
+  window.open('/site/share/photos/index.html?v=' + Date.now(), '_blank');
+};
+
 /* ---------------- 分享文件 ---------------- */
 $('#btnAddPerson').onclick = async () => {
   const name = $('#spName').value.trim();
@@ -923,13 +1042,14 @@ $('#btnShareBuild').onclick = async () => {
 };
 
 $('#btnShareOpen').onclick = () => {
-  window.open('/site/share/index.html?v=' + Date.now(), '_blank');
+  window.open('/site/share/files/index.html?v=' + Date.now(), '_blank');
 };
 
 (async function init() {
   try {
     await loadConfig();
     await refresh();
+    await loadPhoto();
     await loadShare();
   } catch (e) {
     toast('初始化失败：' + e.message, true);

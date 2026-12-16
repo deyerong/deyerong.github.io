@@ -31,7 +31,7 @@ from cryptography.hazmat.primitives import hashes
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EDIT = os.path.join(ROOT, "编辑区")
 SITE = ROOT
-SHARE = os.path.join(ROOT, "share")
+SHARE = os.path.join(ROOT, "share", "files")   # PDF 分享；照片分发在 share/photos/
 CONF = os.path.join(EDIT, "分享配置.json")
 SRC_DIR = os.path.join(ROOT, "分享文件")        # 你把要分享的 PDF 放这里
 WATERMARK_PY = os.path.join(EDIT, "PDF水印.py")
@@ -342,9 +342,8 @@ body.locked{overflow:hidden;}
 .page-wrap canvas{display:block;max-width:100%;height:auto;}
 /* 铺满页面的水印层 */
 .wm{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5;}
-.wm span{position:absolute;transform:rotate(-28deg);white-space:nowrap;
-  font-size:14px;color:rgba(0,0,0,.26);letter-spacing:.05em;
-  text-shadow:0 0 1px rgba(255,255,255,.35);}
+/* 单个 SVG 平铺层，比上百个 span 省内存得多 */
+.wm svg{position:absolute;left:0;top:0;width:100%;height:100%;}
 .wm-lite{position:absolute;inset:0;pointer-events:none;z-index:6;}
 .wm-lite i{position:absolute;right:12px;bottom:9px;font-style:normal;font-size:12px;
   color:rgba(0,0,0,.45);letter-spacing:.04em;
@@ -578,21 +577,29 @@ function overlayWatermark(wrap, who){
     +' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
   const text = who + ' · 授权查看 · ' + stamp;
   const w = wrap.offsetWidth || 800, h = wrap.offsetHeight || 1100;
+
+  // 用一个 SVG 平铺整页：一个节点代替上百个 span
   const stepX = 210, stepY = 105;
-  let n = 0;
+  const lines = [];
   for(let y=-h; y<h*2; y+=stepY){
     for(let x=-w; x<w*2; x+=stepX){
-      const s = document.createElement('span');
-      s.textContent = text;
-      s.style.left = x + 'px';
-      s.style.top = y + 'px';
-      wm.appendChild(s);
-      if(++n > 200) break;
+      lines.push('<text x="'+x+'" y="'+y+'" transform="rotate(-28 '+x+' '+y+')"'
+        + ' font-size="14" fill="rgba(0,0,0,0.26)" letter-spacing="0.5">'
+        + escXml(text) + '</text>');
     }
   }
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'">'
+    + lines.join('') + '</svg>';
+  wm.innerHTML = svg;
+
   const lite = document.createElement('div'); lite.className='wm-lite';
-  lite.innerHTML = '<i>'+who+' · '+stamp+'</i>';
+  lite.innerHTML = '<i>'+escXml(who)+' · '+escXml(stamp)+'</i>';
   wrap.appendChild(wm); wrap.appendChild(lite);
+}
+
+function escXml(s){
+  return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
 // ---------- 屏蔽下载 / 右键 ----------

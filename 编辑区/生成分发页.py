@@ -45,6 +45,13 @@ def log(msg):
     print(msg, flush=True)
 
 
+def esc(s):
+    """HTML 转义。"""
+    return (str(s if s is not None else "")
+            .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            .replace('"', "&quot;").replace("'", "&#39;"))
+
+
 def rand_token(n=TOKEN_LEN):
     """生成人类可抄的随机 token（Base32 变体，无混淆字符）。"""
     return "".join(secrets.choice(_ALPHABET) for _ in range(n))
@@ -386,9 +393,13 @@ def build_share(rec):
     src_html = os.path.join(SITE, "index.html")
     html = open(src_html, "r", encoding="utf-8").read()
 
-    # 样式与脚本在仓库根，两级相对路径即可
-    html = re.sub(r'(href=")style\.[0-9a-f]{8}\.css(")', r'\1../../style.\2', html)
-    html = re.sub(r'(src=")main\.[0-9a-f]{8}\.js(")', r'\1../../main.\2', html)
+    # 样式与脚本在仓库根。分发页在 share/photos/<token>/，是三级目录 → ../../../ 回到根。
+    # 只改路径前缀，保留原文件名（含内容哈希）。
+    depth = "../../../"
+    html = re.sub(r'(href=")style(\.[0-9a-f]{8}\.css")',
+                  lambda m: m.group(1) + depth + "style" + m.group(2), html)
+    html = re.sub(r'(src=")main(\.[0-9a-f]{8}\.js")',
+                  lambda m: m.group(1) + depth + "main" + m.group(2), html)
 
     # 页面标题与分享图
     html = html.replace("<title>德业荣的照片墙 · 摄影集</title>",
@@ -443,12 +454,97 @@ def build_share(rec):
     return {
         "token": token,
         "dir": os.path.relpath(out_dir, ROOT).replace("\\", "/"),
-        "url": "https://deyerong.github.io/share/%s/" % token,
+        "url": "https://deyerong.github.io/share/photos/%s/" % token,
         "key": key,
         "device": rec.get("设备码白名单") or [],
         "bound": bool(rec.get("绑定设备")),
         "photos": burned,
     }
+
+
+def build_index(built):
+    """生成 share/photos/index.html —— 照片分发的入口索引。
+
+    列出每位接收人的专属页链接。点进去仍需各自的密钥。
+    """
+    conf = read_json(CONF, {})
+    items = []
+    for r in built:
+        rec = next((x for x in conf.get("接收人", []) if x.get("token") == r["token"]), {})
+        items.append({
+            "token": r["token"],
+            "姓名": rec.get("姓名", ""),
+            "用途": rec.get("用途", ""),
+            "日期": rec.get("日期", ""),
+            "张数": r["photos"],
+        })
+
+    rows = "\n".join(
+        '        <a class="row" href="%s/">\n'
+        '          <span class="nm">%s</span>\n'
+        '          <span class="use">%s</span>\n'
+        '          <span class="dt">%s · %d 张</span>\n'
+        '        </a>' % (
+            esc(i["token"]),
+            esc(i["姓名"]),
+            esc(i["用途"]),
+            esc(i["日期"] or "—"),
+            i["张数"],
+        )
+        for i in items
+    ) or '        <p class="empty">还没有分发对象。</p>'
+
+    html = PHOTO_INDEX_HTML.replace("__ROWS__", rows)
+    with open(os.path.join(OUT, "index.html"), "w", encoding="utf-8") as f:
+        f.write(html)
+    return os.path.join(OUT, "index.html")
+
+
+PHOTO_INDEX_HTML = """<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>分享照片 · 德业荣的照片墙</title>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<style>
+:root{--bg:#0d0c0b;--panel:#151413;--line:#2c2a26;--text:#f2f2ef;--muted:#8d8a84;--accent:#e9e9e5;}
+*{box-sizing:border-box;}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);
+  font:15px/1.7 "PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;
+  display:flex;align-items:center;justify-content:center;padding:30px 20px;}
+.box{width:min(560px,100%);}
+.logo{font-size:11px;letter-spacing:.24em;color:var(--muted);margin-bottom:14px;}
+h1{font-size:24px;font-weight:600;margin:0 0 8px;}
+.sub{font-size:13px;color:var(--muted);margin:0 0 28px;line-height:1.9;}
+.list{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel);}
+.row{display:flex;align-items:center;gap:14px;padding:15px 18px;
+  border-bottom:1px solid var(--line);text-decoration:none;color:var(--text);
+  transition:background .15s;}
+.row:last-child{border-bottom:0;}
+.row:hover{background:#1c1b19;}
+.nm{font-size:15px;font-weight:600;}
+.use{font-size:13px;color:var(--muted);}
+.dt{margin-left:auto;font-size:12px;color:var(--muted);}
+.empty{padding:24px 18px;color:var(--muted);font-size:14px;margin:0;}
+.note{margin-top:22px;font-size:12px;color:#63605a;line-height:1.9;}
+</style>
+</head>
+<body>
+  <div class="box">
+    <div class="logo">DEYERONG · SHARED PHOTOS</div>
+    <h1>分享照片</h1>
+    <p class="sub">这是你的专属照片页。进入后仍需输入对应的密钥。<br>
+       所有照片均已加入你的姓名水印，截图也会带着。</p>
+    <div class="list">
+__ROWS__
+    </div>
+    <p class="note">照片已按接收人分别生成并加水印，链接与页面一一对应。<br>
+       如果打不开，联系作者确认你的密钥。</p>
+  </div>
+</body>
+</html>
+"""
 
 
 def build_all():
@@ -463,9 +559,11 @@ def build_all():
             continue
         r = build_share(rec)
         out.append(r)
-        log("  ✓ %-6s %-10s %d 张图 → %s" % (r["token"], rec.get("姓名", ""),
-                                              r["photos"], r["url"]))
+        log("  ✓ %-16s %-10s %d 张图 → %s" % (r["token"], rec.get("姓名", ""),
+                                                r["photos"], r["url"]))
     write_json(CONF, conf)
+    build_index(out)
+    log("  → 索引页 share/photos/index.html")
     return out
 
 

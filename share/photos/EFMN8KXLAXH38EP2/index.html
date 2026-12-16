@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>德业荣的照片墙 · 李评委 专用</title>
+<meta name="description" content="德业荣的个人照片墙：2026 年 12 月哈尔滨极地公园·海洋馆的白鲸、火烈鸟与馆里其他住客。">
+<meta property="og:title" content="德业荣的照片墙">
+<meta property="og:description" content="2026 年 12 月，哈尔滨极地公园·海洋馆。">
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230d0c0b'/%3E%3Crect x='7' y='7' width='8' height='8' fill='%23e9e9e5'/%3E%3Crect x='17' y='7' width='8' height='8' fill='%23e9e9e5'/%3E%3Crect x='7' y='17' width='8' height='8' fill='%23e9e9e5'/%3E%3Crect x='17' y='17' width='8' height='8' fill='%23e9e9e5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=playfair-display@500,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../style.864f54f2.css">
+<script>document.documentElement.classList.add("js");</script>
+<noscript><style>.view{display:block!important}.collection-body{display:block!important}</style></noscript>
+<style>
+/* ---- 密钥门 ---- */
+#gate{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;
+  justify-content:center;background:rgba(8,8,9,.97);backdrop-filter:blur(14px);
+  padding:24px;}
+#gate.off{display:none;}
+.gate-card{width:min(430px,100%);background:#151413;border:1px solid #2a2825;
+  border-radius:16px;padding:34px 30px;box-shadow:0 30px 80px rgba(0,0,0,.7);}
+.gate-title{font-size:19px;letter-spacing:.02em;color:#f2f2ef;margin:0 0 6px;font-weight:600;}
+.gate-sub{font-size:13px;line-height:1.7;color:#8d8a84;margin:0 0 22px;}
+.gate-row{display:flex;gap:10px;}
+.gate-row input{flex:1;min-width:0;background:#0e0d0c;border:1px solid #33302c;
+  color:#f2f2ef;border-radius:9px;padding:11px 13px;font-size:15px;letter-spacing:.06em;
+  font-family:inherit;outline:none;}
+.gate-row input:focus{border-color:#6b675f;}
+.gate-row button{background:#e9e9e5;color:#161514;border:0;border-radius:9px;
+  padding:11px 22px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;}
+.gate-row button:disabled{opacity:.6;cursor:default;}
+.gate-err{display:none;margin-top:14px;font-size:13px;line-height:1.7;color:#e88b7a;
+  background:rgba(232,139,122,.09);border:1px solid rgba(232,139,122,.28);
+  border-radius:9px;padding:10px 12px;}
+.gate-dev{margin-top:20px;padding-top:18px;border-top:1px solid #262421;
+  font-size:12px;line-height:1.8;color:#6f6c66;}
+.gate-dev b{color:#c9c5bd;font-family:ui-monospace,Menlo,Consolas,monospace;
+  font-size:15px;letter-spacing:.1em;}
+body:not(.gate-open) .topbar,body:not(.gate-open) main,
+body:not(.gate-open) .atmosphere,body:not(.gate-open) .grain{visibility:hidden;}
+</style>
+</head>
+<body>
+
+<div class="atmosphere" aria-hidden="true"><span class="glow-1"></span><span class="glow-2"></span></div>
+<div class="grain" aria-hidden="true"></div>
+
+<!-- ============ 固定顶栏 ============ -->
+<header class="topbar">
+  <!-- 左上角四方小格子：视图切换 -->
+  <button type="button" class="grid-btn" id="gridBtn" aria-haspopup="true" aria-expanded="false" aria-controls="gridMenu" aria-label="切换排布方式">
+    <span class="grid-btn-cell"></span><span class="grid-btn-cell"></span><span class="grid-btn-cell"></span><span class="grid-btn-cell"></span>
+  </button>
+
+  <a class="brand" href="#work">德业荣<span>的照片墙</span></a>
+
+  <nav class="tabs" aria-label="视图切换">
+    <button type="button" class="tab is-on" data-view="work" aria-selected="true" aria-controls="work">作品集</button>
+    <button type="button" class="tab" data-view="about" aria-selected="false" aria-controls="about">关于我</button>
+  </nav>
+
+  <a class="toplink" href="https://github.com/deyerong" target="_blank" rel="noopener">GitHub<span aria-hidden="true">↗</span></a>
+  <a class="toplink toplink-share" href="share/">分享文件</a>
+</header>
+
+<!-- 视图切换菜单 -->
+<div class="grid-menu" id="gridMenu" role="menu" aria-label="排布方式" hidden>
+  <button type="button" class="gm-item is-on" role="menuitemradio" aria-checked="true" data-layout="banner">
+    <span class="gm-name">横幅</span><span class="gm-desc">一排标题，缩略图藏在条里</span>
+  </button>
+  <button type="button" class="gm-item" role="menuitemradio" aria-checked="false" data-layout="vertical">
+    <span class="gm-name">竖排</span><span class="gm-desc">一张一张往下读</span>
+  </button>
+  <button type="button" class="gm-item" role="menuitemradio" aria-checked="false" data-layout="group">
+    <span class="gm-name">组图</span><span class="gm-desc">按题材分组陈列</span>
+  </button>
+  <button type="button" class="gm-item" role="menuitemradio" aria-checked="false" data-layout="detail">
+    <span class="gm-name">详细信息</span><span class="gm-desc">时间、器材、说明全列</span>
+  </button>
+</div>
+
+<main>
+
+  <!-- ============ 作品集 ============ -->
+  <section class="view view-work is-on" id="work" aria-label="作品集">
+
+    <div class="page-head">
+      <h1 class="page-title">德业荣的<br>照片墙</h1>
+      <p class="page-lede">按时间分册挂上去的摄影记录。这个月是哈尔滨极地公园·海洋馆：八帧成片，白鲸、火烈鸟、鹦鹉，和馆里其他几位住客。</p>
+      <p class="page-meta">2026 年 12 月 · vivo X500 | ZEISS · 8 帧</p>
+    </div>
+
+    <!--
+      照片集组件：新增一个照片集就复制整个 <section class="collection"> 块。
+      横幅左右是拍摄年月，中间是本集名字，条内嵌胶片缩略图；点横幅展开全部缩略图。
+    -->
+    <section class="collection" id="col-harbin" data-collection="harbin">
+      <header class="banner" id="banner-harbin" role="button" tabindex="0" aria-expanded="false" aria-controls="body-harbin">
+        <span class="banner-date banner-date-l">2026 年 12 月</span>
+        <div class="banner-core">
+          <h2 class="banner-title">这一帧哈尔滨</h2>
+          <p class="banner-sub">极地公园 · 海洋馆 · 8 帧作品</p>
+        </div>
+        <span class="banner-date banner-date-r">2026 年 12 月</span>
+        <div class="banner-strip" aria-hidden="true">
+          <div class="banner-strip-track">
+            <img src="thumbs/01-共舞.jpg" alt="" draggable="false">
+            <img src="thumbs/02-白鲸故事.jpg" alt="" draggable="false">
+            <img src="thumbs/03-海底月亮.jpg" alt="" draggable="false">
+            <img src="thumbs/04-烈火.jpg" alt="" draggable="false">
+            <img src="thumbs/05-大嘴巴.jpg" alt="" draggable="false">
+            <img src="thumbs/06-金刚蓝将军.jpg" alt="" draggable="false">
+            <img src="thumbs/07-巡逻和放哨.jpg" alt="" draggable="false">
+            <img src="thumbs/08-黑.jpg" alt="" draggable="false">
+            <img src="thumbs/01-共舞.jpg" alt="" draggable="false">
+            <img src="thumbs/02-白鲸故事.jpg" alt="" draggable="false">
+            <img src="thumbs/03-海底月亮.jpg" alt="" draggable="false">
+            <img src="thumbs/04-烈火.jpg" alt="" draggable="false">
+            <img src="thumbs/05-大嘴巴.jpg" alt="" draggable="false">
+            <img src="thumbs/06-金刚蓝将军.jpg" alt="" draggable="false">
+            <img src="thumbs/07-巡逻和放哨.jpg" alt="" draggable="false">
+            <img src="thumbs/08-黑.jpg" alt="" draggable="false">
+          </div>
+        </div>
+        <button type="button" class="banner-cta">
+          <span class="banner-cta-text">展开全部 8 张</span><span aria-hidden="true">↓</span>
+        </button>
+      </header>
+
+      <div class="collection-body" id="body-harbin" hidden>
+        <ul class="cards" id="cards-harbin">
+          <li class="card" data-src="01-共舞.jpg" data-title="共舞" data-group="白鲸" data-time="2026.12.03 01:07" data-device="vivo X500 | ZEISS" data-desc="白鲸从深蓝色的水里穿过去，人伸手接住它的那一刻。" data-ratio="16:9" style="--i:0">
+            <figure class="card-fig"><img src="cards/01-共舞.jpg" alt="深蓝水池里白鲸与人共舞" width="1200" height="900"></figure><div class="card-text"><p class="card-title">共舞</p></div>
+          </li>
+          <li class="card" data-src="02-白鲸故事.jpg" data-title="白鲸故事" data-group="白鲸" data-time="2026.12.03 01:24" data-device="vivo X500 | ZEISS" data-desc="所有人都在看同一场表演，白鲸是唯一的主角。" data-ratio="16:9" style="--i:1">
+            <figure class="card-fig"><img src="cards/02-白鲸故事.jpg" alt="观众剪影中的白鲸表演舞台" width="1200" height="900"></figure><div class="card-text"><p class="card-title">白鲸故事</p></div>
+          </li>
+          <li class="card" data-src="03-海底月亮.jpg" data-title="海底月亮" data-group="馆内光影" data-time="2026.12.03 01:18" data-device="vivo X500 | ZEISS" data-desc="珊瑚在黑水里长成一弯月亮，小鱼从缺口游过去。" data-ratio="4:5" style="--i:2">
+            <figure class="card-fig"><img src="cards/03-海底月亮.jpg" alt="蓝光下的珊瑚弯成一弯月牙" width="1200" height="900"></figure><div class="card-text"><p class="card-title">海底月亮</p></div>
+          </li>
+          <li class="card" data-src="04-烈火.jpg" data-title="烈火" data-group="火烈鸟" data-time="2026.12.05 16:56" data-device="vivo X500 | ZEISS" data-desc="四只火烈鸟把整片水面烧成了粉红色。" data-ratio="16:9" style="--i:3">
+            <figure class="card-fig"><img src="cards/04-烈火.jpg" alt="火烈鸟群站在浅滩上" width="1200" height="900"></figure><div class="card-text"><p class="card-title">烈火</p></div>
+          </li>
+          <li class="card" data-src="05-大嘴巴.jpg" data-title="大嘴巴" data-group="鸟类" data-time="2026.12.03 01:24" data-device="vivo X500 | ZEISS" data-desc="大嘴鸟把喙张到最大，像在跟谁打招呼。" data-ratio="16:9" style="--i:4">
+            <figure class="card-fig"><img src="cards/05-大嘴巴.jpg" alt="大嘴鸟站在横枝上张开嘴" width="1200" height="900"></figure><div class="card-text"><p class="card-title">大嘴巴</p></div>
+          </li>
+          <li class="card" data-src="06-金刚蓝将军.jpg" data-title="金刚蓝将军" data-group="鸟类" data-time="2026.12.05 17:16" data-device="vivo X500 | ZEISS" data-desc="一身钴蓝，站在绳结上守着整个展缸。" data-ratio="4:5" style="--i:5">
+            <figure class="card-fig"><img src="cards/06-金刚蓝将军.jpg" alt="蓝金刚鹦鹉站在木架上" width="1200" height="900"></figure><div class="card-text"><p class="card-title">金刚蓝将军</p></div>
+          </li>
+          <li class="card" data-src="07-巡逻和放哨.jpg" data-title="巡逻和放哨" data-group="走兽" data-time="2026.12.03 01:24" data-device="vivo X500 | ZEISS" data-desc="两只獴并排站着，像随时准备换班。" data-ratio="4:5" style="--i:6">
+            <figure class="card-fig"><img src="cards/07-巡逻和放哨.jpg" alt="两只獴并肩站在石台上放哨" width="1200" height="900"></figure><div class="card-text"><p class="card-title">巡逻和放哨</p></div>
+          </li>
+          <li class="card" data-src="08-黑.jpg" data-title="黑" data-group="馆内光影" data-time="2026.12.14 11:56" data-device="vivo X500 | ZEISS" data-desc="把白色都拿掉之后，只剩下形状和光。" data-ratio="16:9" style="--i:7">
+            <figure class="card-fig"><img src="cards/08-黑.jpg" alt="黑白虚拟射击舱里戴着头显的人" width="1200" height="900"></figure><div class="card-text"><p class="card-title">黑</p></div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+
+    <p class="page-foot">全部照片由 deyerong 使用手机拍摄与合成 · 站点托管于 GitHub Pages</p>
+  </section>
+
+  <!-- ============ 关于我 ============ -->
+  <section class="view view-about" id="about" aria-label="关于我">
+    <div class="about-grid">
+      <figure class="about-photo">
+        <img src="about-1.jpg" alt="deyerong 站在蓝色的墙前面" width="1200" height="1500">
+        <figcaption>2026.12 · 极地公园</figcaption>
+      </figure>
+
+      <div class="about-body">
+        <h2 class="about-title">关于我</h2>
+        <p class="about-lead">我是德业荣，一个棒球投手。</p>
+        <p class="about-text">投球讲究节奏和落点，拍照也是同一件事：喜欢等那个对的瞬间。白鲸从深蓝色的水里绕着驯养师游，火烈鸟低头找吃的，狮子在石头上睡到不打算起来。这些东西值得有人认真看。</p>
+        <p class="about-text">我也喜欢追名逐利。把东西做到自己满意，然后让它被更多人看见。这面墙就是从这儿长出来的。</p>
+
+        <dl class="about-facts">
+          <div class="afact"><dt>器材</dt><dd>vivo X500 | ZEISS · vivo X200s</dd></div>
+          <div class="afact"><dt>拍摄</dt><dd>2026.12.03 – 12.05</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ 灯箱 ============ -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="照片查看" hidden>
+  <button type="button" class="lb-close" id="lbClose" aria-label="关闭">×</button>
+  <button type="button" class="lb-nav lb-prev" id="lbPrev" aria-label="上一张">‹</button>
+  <figure class="lb-figure">
+    <img id="lbImg" alt="" draggable="false">
+    <figcaption id="lbCap"></figcaption>
+  </figure>
+  <button type="button" class="lb-nav lb-next" id="lbNext" aria-label="下一张">›</button>
+  <p class="lb-count" id="lbCount" aria-live="polite"></p>
+</div>
+
+<script src="../../../main.3e8e3c45.js"></script>
+
+<!-- ===== 密钥门 ===== -->
+<div id="gate">
+  <form class="gate-card" id="gateForm">
+    <h1 class="gate-title">这是 李评委 的专属页面</h1>
+    <p class="gate-sub">评审专用 · 禁止转发。<br>请输入作者提供的密钥进入。</p>
+    <div class="gate-row">
+      <input id="gateKey" type="password" autocomplete="off" placeholder="密钥" spellcheck="false" aria-label="密钥">
+      <button type="submit">进入</button>
+    </div>
+    <div class="gate-err" id="gateErr"></div>
+    <div class="gate-dev">本机设备码：<b id="gateDev">—</b><br>若提示设备未开通，把这个码发给作者即可。</div>
+  </form>
+</div>
+<script>window.__GATE__={"token": "EFMN8KXLAXH38EP2", "salt": "4649fcdbd9200d6ba8d30a446b222cbf", "iter": 200000, "hash": "bfa01dfa3438a9953f303b1c6de3bf7b0f013a7dc76e5d16c4e95f73ab7aae25", "devices": []};</script>
+<script>
+(function () {
+  var G = window.__GATE__;
+  var overlay = document.getElementById('gate');
+  var form = document.getElementById('gateForm');
+  var inp = document.getElementById('gateKey');
+  var err = document.getElementById('gateErr');
+  var hint = document.getElementById('gateHint');
+  var devEl = document.getElementById('gateDev');
+
+  if (!G) { return; }
+
+  // ---- 设备指纹（浏览器的近似身份）----
+  function hashHex(str) {
+    var h = 0x811c9dc5;
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0;
+    }
+    var h2 = 0x01000193;
+    for (var j = str.length - 1; j >= 0; j--) {
+      h2 = (h2 * 33 + str.charCodeAt(j)) >>> 0;
+    }
+    return (h.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0')).toUpperCase();
+  }
+
+  function canvasFingerprint() {
+    try {
+      var c = document.createElement('canvas');
+      c.width = 240; c.height = 60;
+      var x = c.getContext('2d');
+      x.textBaseline = 'top';
+      x.font = "14px 'Arial'";
+      x.fillStyle = '#f60'; x.fillRect(4, 4, 60, 20);
+      x.fillStyle = '#069'; x.fillText('watermark-fp', 8, 6);
+      x.fillStyle = 'rgba(102,204,0,0.7)'; x.fillText('cwm', 12, 22);
+      x.fillStyle = '#fff'; x.fillText('本页面仅供授权查看', 2, 40);
+      return c.toDataURL().slice(-180);
+    } catch (e) { return 'nocanvas'; }
+  }
+
+  function deviceId() {
+    var s = [
+      navigator.userAgent,
+      navigator.platform || '',
+      navigator.language || (navigator.languages || []).join(','),
+      Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+      screen.width + 'x' + screen.height + 'x' + screen.colorDepth,
+      navigator.hardwareConcurrency || 0,
+      navigator.maxTouchPoints || 0,
+      canvasFingerprint()
+    ].join('|');
+    return hashHex(s);
+  }
+
+  function deviceCode() {
+    // 设备码 = 指纹前 8 位，分两段便于口头/微信抄写
+    var d = deviceId();
+    return d.slice(0, 4) + '-' + d.slice(4, 8);
+  }
+
+  // ---- 密钥校验（PBKDF2，与生成端一致）----
+  function derive(password, saltHex, iter) {
+    var enc = new TextEncoder();
+    var salt = new Uint8Array(saltHex.match(/.{2}/g).map(function (h) { return parseInt(h, 16); }));
+    return crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits'])
+      .then(function (key) {
+        return crypto.subtle.deriveBits(
+          { name: 'PBKDF2', salt: salt, iterations: iter, hash: 'SHA-256' },
+          key, 256);
+      })
+      .then(function (bits) {
+        return Array.prototype.map.call(new Uint8Array(bits), function (b) {
+          return b.toString(16).padStart(2, '0');
+        }).join('');
+      });
+  }
+
+  function unlock() {
+    overlay.style.display = 'none';
+    document.body.classList.add('gate-open');
+  }
+
+  function fail(msg) {
+    err.textContent = msg;
+    err.style.display = 'block';
+    inp.select();
+  }
+
+  var code = deviceCode();
+  devEl.textContent = code;
+
+  var allowed = (G.devices || []).map(function (s) {
+    return String(s).toUpperCase().replace('-', '');
+  });
+
+  // 本机记忆：上次在这台设备解锁过就自动放行
+  var memKey = 'share_gate_' + G.token;
+  try {
+    if (localStorage.getItem(memKey) === G.tokenHash) {
+      if (!allowed.length) { unlock(); }
+      else if (allowed.indexOf(code.replace('-', '')) >= 0) { unlock(); }
+      else { hint.textContent = '此密钥已绑定在另一台设备上。'; }
+    }
+  } catch (e) {}
+
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    err.style.display = 'none';
+    var v = inp.value.trim();
+    if (!v) { fail('请输入密钥'); return; }
+    btn.disabled = true;
+    btn.textContent = '校验中…';
+    derive(v, G.salt, G.iter).then(function (h) {
+      btn.disabled = false;
+      btn.textContent = '进入';
+      if (h !== G.hash) { fail('密钥不正确'); return; }
+      if (allowed.length && allowed.indexOf(code.replace('-', '')) < 0) {
+        fail('此密钥已绑定在另一台设备上。请把设备码 ' + code + ' 发给作者开通。');
+        return;
+      }
+      try { localStorage.setItem(memKey, G.tokenHash); } catch (e) {}
+      unlock();
+    }).catch(function (e) {
+      btn.disabled = false;
+      btn.textContent = '进入';
+      fail('校验出错：' + e.message);
+    });
+  });
+
+  var btn = form.querySelector('button');
+  inp.focus();
+})();
+</script>
+</body>
+</html>
