@@ -366,6 +366,190 @@ def upload_photos(collection_id, files, meta):
     return {"ok": True, "added": added, "folder": os.path.relpath(folder, ROOT).replace("\\", "/")}
 
 
+# ============================================================ 分享文件（PDF）
+
+SHARE_CONF = os.path.join(EDIT, "分享配置.json")
+SHARE_SRC = os.path.join(ROOT, "分享文件")
+SHARE_SCRIPT = os.path.join(EDIT, "生成分享页.py")
+
+
+def _share_conf():
+    """读分享配置。密钥明文只存在这个本地文件里（已 gitignore）。"""
+    if not os.path.isfile(SHARE_CONF):
+        return {"授权人": [], "文件": []}
+    with open(SHARE_CONF, "r", encoding="utf-8") as f:
+        d = json.load(f)
+    d.setdefault("授权人", [])
+    d.setdefault("文件", [])
+    return d
+
+
+def _write_share_conf(d):
+    with open(SHARE_CONF, "w", encoding="utf-8") as f:
+        json.dump(d, f, ensure_ascii=False, indent=2)
+
+
+def share_state():
+    """分享页的当前状态：授权人、文件、密文是否已生成。"""
+    conf = _share_conf()
+    people = []
+    for p in conf["授权人"]:
+        people.append({
+            "姓名": p.get("姓名", ""),
+            "身份": p.get("身份", ""),
+            "备注": p.get("备注", ""),
+            "密钥": p.get("密钥明文", ""),
+            "启用": p.get("启用", True),
+            "设备码白名单": p.get("设备码白名单", []),
+            "创建时间": p.get("创建时间", ""),
+        })
+    files = []
+    for f in conf["文件"]:
+        src = os.path.join(SHARE_SRC, f.get("源", ""))
+        files.append({
+            "id": f.get("id", ""),
+            "标题": f.get("标题", ""),
+            "说明": f.get("说明", ""),
+            "源": f.get("源", ""),
+            "大小": f.get("大小", 0),
+            "存在": os.path.isfile(src),
+        })
+    enc_dir = os.path.join(ROOT, "share", "f")
+    built = len(os.listdir(enc_dir)) if os.path.isdir(enc_dir) else 0
+    return {
+        "people": people,
+        "files": files,
+        "built": built,
+        "shareUrl": "https://deyerong.github.io/share/",
+        "pageExists": os.path.isfile(os.path.join(ROOT, "share", "index.html")),
+    }
+
+
+def share_add_person(payload):
+    """新增授权人，返回生成的密钥（只在这里显示一次给用户抄走）。"""
+    name = (payload.get("姓名") or "").strip()
+    if not name:
+        return {"ok": False, "msg": "请填写姓名"}
+    conf = _share_conf()
+    for p in conf["授权人"]:
+        if p["姓名"] == name:
+            return {"ok": False, "msg": "该姓名已存在（密钥见列表）"}
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("sp", SHARE_SCRIPT)
+    sp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sp)
+    rec, _ = sp.add_person(name, note=payload.get("备注", ""),
+                           role=payload.get("身份", ""))
+    return {"ok": True, "姓名": rec["姓名"], "密钥": rec["密钥明文"]}
+
+
+def share_toggle_person(payload):
+    """启用/停用某个授权人。"""
+    name = (payload.get("姓名") or "").strip()
+    conf = _share_conf()
+    for p in conf["授权人"]:
+        if p["姓名"] == name:
+            p["启用"] = not p.get("启用", True)
+            _write_share_conf(conf)
+            return {"ok": True, "启用": p["启用"]}
+    return {"ok": False, "msg": "找不到该授权人"}
+
+
+def share_reveal_key(payload):
+    """重新显示某个人的密钥（作者本人用）。"""
+    name = (payload.get("姓名") or "").strip()
+    conf = _share_conf()
+    for p in conf["授权人"]:
+        if p["姓名"] == name:
+            return {"ok": True, "密钥": p.get("密钥明文", "")}
+    return {"ok": False, "msg": "找不到该授权人"}
+
+
+def share_bind_device(payload):
+    """把某个设备码加入白名单（作者给该人开通这台设备）。"""
+    name = (payload.get("姓名") or "").strip()
+    code = (payload.get("设备码") or "").strip().upper().replace("-", "")
+    if not code:
+        return {"ok": False, "msg": "请填写设备码"}
+    conf = _share_conf()
+    for p in conf["授权人"]:
+        if p["姓名"] == name:
+            lst = p.setdefault("设备码白名单", [])
+            if code not in lst:
+                lst.append(code)
+            _write_share_conf(conf)
+            return {"ok": True, "设备码白名单": lst}
+    return {"ok": False, "msg": "找不到该授权人"}
+
+
+def share_unbind_device(payload):
+    """移除设备码（解除某台设备的绑定）。"""
+    name = (payload.get("姓名") or "").strip()
+    code = (payload.get("设备码") or "").strip().upper().replace("-", "")
+    conf = _share_conf()
+    for p in conf["授权人"]:
+        if p["姓名"] == name:
+            lst = p.setdefault("设备码白名单", [])
+            if code in lst:
+                lst.remove(code)
+            _write_share_conf(conf)
+            return {"ok": True, "设备码白名单": lst}
+    return {"ok": False, "msg": "找不到该授权人"}
+
+
+def share_add_file(payload):
+    """把 分享文件/ 里的 PDF 登记进分享清单。"""
+    src_name = (payload.get("源") or "").strip()
+    if not src_name:
+        return {"ok": False, "msg": "请选择文件"}
+    full = os.path.join(SHARE_SRC, src_name)
+    if not os.path.isfile(full):
+        return {"ok": False, "msg": "文件不存在：%s" % src_name}
+    conf = _share_conf()
+    for f in conf["文件"]:
+        if f.get("源") == src_name:
+            return {"ok": False, "msg": "该文件已登记"}
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("sp", SHARE_SCRIPT)
+    sp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sp)
+    rec, _ = sp.add_file(src_name, title=payload.get("标题", ""),
+                          desc=payload.get("说明", ""))
+    return {"ok": True, "标题": rec["标题"]}
+
+
+def share_remove_file(payload):
+    fid = (payload.get("id") or "").strip()
+    conf = _share_conf()
+    before = len(conf["文件"])
+    conf["文件"] = [f for f in conf["文件"] if f.get("id") != fid]
+    _write_share_conf(conf)
+    return {"ok": len(conf["文件"]) < before}
+
+
+def share_scan_files():
+    """扫描 分享文件/ 目录里还没登记的 PDF。"""
+    items = []
+    if os.path.isdir(SHARE_SRC):
+        conf = _share_conf()
+        known = {f.get("源") for f in conf["文件"]}
+        for fn in sorted(os.listdir(SHARE_SRC)):
+            if fn.lower().endswith(".pdf"):
+                items.append({"名称": fn, "已登记": fn in known,
+                              "大小": os.path.getsize(os.path.join(SHARE_SRC, fn))})
+    return items
+
+
+def share_build():
+    """重新生成 share/（加密 + 页面）。"""
+    if not os.path.isfile(SHARE_SCRIPT):
+        return {"ok": False, "msg": "找不到生成分享页脚本"}
+    rc, out = run([sys.executable, SHARE_SCRIPT], ROOT, timeout=600)
+    ok = "生成完成" in out
+    return {"ok": ok, "msg": out.strip()[-600:] if not ok else "已生成",
+            "out": out.strip()[-400:]}
+
+
 def list_sources():
     """列出可添加的源文件（素材/ 与 新照片/ 下的图片）。
 
@@ -462,6 +646,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if p == "/api/config":
             return self._json(read_config())
 
+        # ---- 分享文件（PDF）----
+        if p == "/api/share-state":
+            return self._json(share_state())
+
+        if p == "/api/share-scan":
+            return self._json({"items": share_scan_files()})
+
         if p == "/" or p == "/index.html":
             if not os.path.isfile(PANEL):
                 return self._json({"ok": False, "msg": "控制台页面缺失"}, 404)
@@ -482,7 +673,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             ext = os.path.splitext(full)[1].lower()
             types = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
                      ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
-                     ".html": "text/html; charset=utf-8", ".svg": "image/svg+xml"}
+                     ".mjs": "text/javascript; charset=utf-8",
+                     ".html": "text/html; charset=utf-8", ".svg": "image/svg+xml",
+                     ".pdf": "application/pdf", ".json": "application/json; charset=utf-8",
+                     ".bin": "application/octet-stream"}
             body = open(full, "rb").read()
             self.send_response(200)
             self.send_header("Content-Type", types.get(ext, "application/octet-stream"))
@@ -584,6 +778,34 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
         if u.path == "/api/new-collection":
             return self._json(new_collection(payload))
+
+        # ---- 分享文件（PDF）----
+        if u.path == "/api/share-add-person":
+            return self._json(share_add_person(payload))
+
+        if u.path == "/api/share-toggle-person":
+            return self._json(share_toggle_person(payload))
+
+        if u.path == "/api/share-reveal-key":
+            return self._json(share_reveal_key(payload))
+
+        if u.path == "/api/share-bind-device":
+            return self._json(share_bind_device(payload))
+
+        if u.path == "/api/share-unbind-device":
+            return self._json(share_unbind_device(payload))
+
+        if u.path == "/api/share-scan":
+            return self._json({"items": share_scan_files()})
+
+        if u.path == "/api/share-add-file":
+            return self._json(share_add_file(payload))
+
+        if u.path == "/api/share-remove-file":
+            return self._json(share_remove_file(payload))
+
+        if u.path == "/api/share-build":
+            return self._json(share_build())
 
         if u.path == "/api/open-site":
             webbrowser.open(LIVE)

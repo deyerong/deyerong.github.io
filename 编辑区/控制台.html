@@ -81,6 +81,51 @@
   }
   .block { margin-bottom: 34px; }
 
+  /* ---------- 分享文件 ---------- */
+  .share-sec {
+    font-size: 11px; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--muted); margin: 18px 0 10px; padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .sp-item {
+    border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 12px; margin-bottom: 8px; background: var(--panel-2);
+  }
+  .sp-item.off { opacity: .45; }
+  .sp-row { display: flex; align-items: center; gap: 8px; }
+  .sp-name { font-size: 14px; font-weight: 600; }
+  .sp-role { font-size: 12px; color: var(--muted); }
+  .sp-key {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 12px; color: var(--accent); letter-spacing: .04em;
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 6px; padding: 3px 8px; margin: 8px 0 6px;
+    word-break: break-all; user-select: all;
+  }
+  .sp-dev { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .sp-dev code {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    background: var(--panel); padding: 1px 5px; border-radius: 4px;
+    color: var(--accent);
+  }
+  .sp-mini {
+    background: transparent; border: 1px solid var(--line); color: var(--muted);
+    border-radius: 6px; padding: 3px 9px; font-size: 12px; cursor: pointer;
+    font-family: inherit; margin-left: auto;
+  }
+  .sp-mini:hover { color: var(--text); border-color: #4a4640; }
+  .sp-file {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; padding: 7px 0; border-bottom: 1px solid var(--line);
+  }
+  .sp-file:last-child { border-bottom: 0; }
+  .sp-file .sz { color: var(--muted); font-size: 12px; margin-left: auto; }
+  .share-url {
+    margin-top: 10px; font-size: 12px; color: var(--muted);
+    word-break: break-all; line-height: 1.7;
+  }
+  .share-url a { color: var(--accent); }
+
   /* ---------- 照片网格 ---------- */
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 20px; align-items: start; }
   .shot {
@@ -283,6 +328,54 @@
     <div class="divider"></div>
 
     <div class="block">
+      <h2 class="sec">分享文件</h2>
+      <div class="hint" style="margin-bottom:12px">
+        给指定的人发 PDF。对方在你的主页点「分享文件」，
+        输入<b>密钥 + 姓名</b>就能在网页里直接看，页面全程铺水印。
+      </div>
+
+      <div class="share-sec">授权人</div>
+      <div id="sharePeople"></div>
+
+      <div class="row2" style="margin-top:12px">
+        <div class="field">
+          <label>姓名</label>
+          <input id="spName" placeholder="例：李庆妍">
+        </div>
+        <div class="field">
+          <label>身份（可选）</label>
+          <input id="spRole" placeholder="例：评委">
+        </div>
+      </div>
+      <button class="btn" id="btnAddPerson">添加授权人</button>
+
+      <div class="share-sec">分享的文件</div>
+      <div class="hint" style="margin-bottom:8px">
+        把 PDF 放进工作区的 <code>分享文件/</code> 文件夹，再在这里登记。
+      </div>
+      <div id="shareFiles"></div>
+      <div class="row2" style="margin-top:10px">
+        <div class="field">
+          <label>选择 PDF</label>
+          <select id="sfSel"><option>分享文件/ 是空的</option></select>
+        </div>
+        <div class="field">
+          <label>显示标题</label>
+          <input id="sfTitle" placeholder="留空用文件名">
+        </div>
+      </div>
+      <button class="btn" id="btnAddFile">登记这个文件</button>
+
+      <div class="btn-row" style="margin-top:16px">
+        <button class="btn primary" id="btnShareBuild">生成并加密</button>
+        <button class="btn" id="btnShareOpen">预览分享页</button>
+      </div>
+      <div class="share-url" id="shareUrl"></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="block">
       <h2 class="sec">发布</h2>
       <div class="btn-row">
         <button class="btn" id="btnBuild">本地构建</button>
@@ -352,12 +445,105 @@ async function post(path, data) {
 
 let STATE = { cfg: null, coll: null, sel: null, cards: [], sources: [] };
 
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
 function toast(msg, err) {
   const t = $('#toast');
   t.textContent = msg;
   t.className = 'toast show' + (err ? ' err' : '');
   clearTimeout(t._t);
   t._t = setTimeout(() => t.className = 'toast', 2600);
+}
+
+/* ---------------- 分享文件（PDF） ---------------- */
+async function loadShare() {
+  const st = await get('/api/share-state');
+  const scan = await get('/api/share-scan');
+  renderShare(st, scan.items || []);
+}
+
+function renderShare(st, scanItems) {
+  // 授权人
+  const box = $('#sharePeople');
+  if (!st.people.length) {
+    box.innerHTML = '<p class="hint" style="margin:0">还没有授权人。</p>';
+  } else {
+    box.innerHTML = st.people.map(p => {
+      const devs = (p['设备码白名单'] || []);
+      return `<div class="sp-item ${p['启用'] ? '' : 'off'}">
+        <div class="sp-row">
+          <span class="sp-name">${esc(p['姓名'])}</span>
+          ${p['身份'] ? `<span class="sp-role">${esc(p['身份'])}</span>` : ''}
+          <button class="sp-mini" data-act="toggle" data-n="${esc(p['姓名'])}">
+            ${p['启用'] ? '停用' : '启用'}</button>
+        </div>
+        <div class="sp-key">${esc(p['密钥'] || '（密钥已隐藏）')}</div>
+        <div class="sp-dev">
+          ${devs.length
+            ? '已绑定设备：' + devs.map(d => `<code>${esc(d)}</code>`).join(' ') +
+              ' <button class="sp-mini" style="margin:0" data-act="unbind" data-n="' + esc(p['姓名']) + '" data-c="' + esc(devs[0]) + '">解除</button>'
+            : '未绑定设备（不限制在哪台电脑打开）'}
+          <button class="sp-mini" style="margin:0" data-act="bind" data-n="${esc(p['姓名'])}">开通设备</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    box.querySelectorAll('.sp-mini[data-act]').forEach(b => {
+      b.onclick = async () => {
+        const n = b.dataset.n;
+        if (b.dataset.act === 'toggle') {
+          await post('/api/share-toggle-person', { '姓名': n });
+          toast('已更新');
+        } else if (b.dataset.act === 'bind') {
+          const code = prompt('把对方的「本机设备码」粘进来：');
+          if (!code) return;
+          const r = await post('/api/share-bind-device', { '姓名': n, '设备码': code.trim() });
+          toast(r.ok ? '已绑定该设备' : (r.msg || '失败'), !r.ok);
+        } else if (b.dataset.act === 'unbind') {
+          await post('/api/share-unbind-device', { '姓名': n, '设备码': b.dataset.c });
+          toast('已解除绑定');
+        }
+        await loadShare();
+      };
+    });
+  }
+
+  // 文件
+  const fbox = $('#shareFiles');
+  if (!st.files.length) {
+    fbox.innerHTML = '<p class="hint" style="margin:0 0 10px">还没有登记文件。</p>';
+  } else {
+    fbox.innerHTML = st.files.map(f => `<div class="sp-file">
+      <span>${esc(f['标题'])}</span>
+      ${f['存在'] ? '' : '<span class="sp-role" style="color:var(--warn)">源文件缺失</span>'}
+      <span class="sz">${(f['大小'] / 1048576).toFixed(1)} MB</span>
+      <button class="sp-mini" style="margin:0" data-fid="${esc(f['id'])}">移除</button>
+    </div>`).join('');
+    fbox.querySelectorAll('.sp-mini[data-fid]').forEach(b => {
+      b.onclick = async () => {
+        await post('/api/share-remove-file', { id: b.dataset.fid });
+        toast('已移除');
+        await loadShare();
+      };
+    });
+  }
+
+  // 待登记的 PDF
+  const pending = scanItems.filter(i => !i['已登记']);
+  const sel = $('#sfSel');
+  sel.innerHTML = pending.length
+    ? pending.map(i => `<option value="${esc(i['名称'])}">${esc(i['名称'])}（${(i['大小'] / 1048576).toFixed(1)} MB）</option>`).join('')
+    : '<option>没有新的 PDF（把文件放进 分享文件/ 即可）</option>';
+  $('#sfTitle').disabled = !pending.length;
+
+  $('#shareUrl').innerHTML = st.pageExists
+    ? `分享页地址：<a href="${st.shareUrl}" target="_blank" rel="noopener">${st.shareUrl}</a><br>
+       已生成 ${st.built} 份加密文件 · 对方需要密钥才能打开`
+    : '还没生成分享页。点上面的「生成并加密」。';
 }
 
 /* ---------------- 状态 ---------------- */
@@ -693,10 +879,58 @@ $('#btnPreview').onclick = () => {
   window.open('/site/index.html?v=' + Date.now(), '_blank');
 };
 
+/* ---------------- 分享文件 ---------------- */
+$('#btnAddPerson').onclick = async () => {
+  const name = $('#spName').value.trim();
+  if (!name) { toast('先填姓名', true); return; }
+  try {
+    const r = await post('/api/share-add-person', {
+      '姓名': name, '身份': $('#spRole').value.trim()
+    });
+    if (!r.ok) { toast(r.msg || '添加失败', true); return; }
+    toast('已生成密钥：' + r['密钥']);
+    $('#spName').value = '';
+    $('#spRole').value = '';
+    await loadShare();
+  } catch (e) { toast('添加失败：' + e.message, true); }
+};
+
+$('#btnAddFile').onclick = async () => {
+  const src = $('#sfSel').value;
+  if (!src || src.indexOf('没有新的') >= 0) { toast('没有可登记的 PDF', true); return; }
+  try {
+    const r = await post('/api/share-add-file', {
+      '源': src, '标题': $('#sfTitle').value.trim()
+    });
+    if (!r.ok) { toast(r.msg || '登记失败', true); return; }
+    toast('已登记：' + r['标题']);
+    $('#sfTitle').value = '';
+    await loadShare();
+  } catch (e) { toast('登记失败：' + e.message, true); }
+};
+
+$('#btnShareBuild').onclick = async () => {
+  const btn = $('#btnShareBuild');
+  btn.disabled = true;
+  btn.textContent = '生成中…';
+  try {
+    const r = await post('/api/share-build', {});
+    toast(r.ok ? '已生成加密分享页' : (r.msg || '生成失败'), !r.ok);
+    await loadShare();
+  } catch (e) { toast('生成失败：' + e.message, true); }
+  btn.disabled = false;
+  btn.textContent = '生成并加密';
+};
+
+$('#btnShareOpen').onclick = () => {
+  window.open('/site/share/index.html?v=' + Date.now(), '_blank');
+};
+
 (async function init() {
   try {
     await loadConfig();
     await refresh();
+    await loadShare();
   } catch (e) {
     toast('初始化失败：' + e.message, true);
     console.error(e);
