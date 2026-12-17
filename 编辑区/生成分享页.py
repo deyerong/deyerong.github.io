@@ -372,6 +372,24 @@ body.locked{overflow:hidden;}
 .reader-hint{position:absolute;left:0;right:0;bottom:0;padding:10px;text-align:center;
   font-size:12px;color:#5f5c56;pointer-events:none;}
 
+/* 文件搜索弹层 */
+.picker{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-start;justify-content:center;
+  background:rgba(8,7,6,.72);backdrop-filter:blur(4px);padding:14vh 20px 20px;}
+.picker[hidden]{display:none;}
+.picker-card{width:min(520px,100%);background:var(--panel);border:1px solid var(--line);
+  border-radius:14px;padding:18px;box-shadow:0 30px 90px rgba(0,0,0,.75);}
+.picker-card input{width:100%;background:#0e0d0c;border:1px solid #33302c;color:var(--text);
+  border-radius:9px;padding:12px 14px;font-size:15px;font-family:inherit;outline:none;
+  transition:border-color .15s;}
+.picker-card input:focus{border-color:#6b675f;}
+.picker-list{margin-top:12px;max-height:46vh;overflow-y:auto;}
+.picker-item{display:flex;align-items:baseline;gap:10px;width:100%;text-align:left;
+  background:transparent;border:0;border-radius:9px;padding:11px 12px;cursor:pointer;
+  color:var(--text);font-family:inherit;font-size:14px;line-height:1.5;}
+.picker-item:hover{background:var(--panel2);}
+.picker-item small{color:#63605a;font-size:12px;margin-left:auto;flex:none;}
+.picker-empty{color:#6f6c66;font-size:13px;padding:14px 4px;}
+
 @media (max-width:760px){
   .wrap{flex-direction:column;}
   .menu{width:auto;height:auto;max-height:168px;border-right:0;border-bottom:1px solid var(--line);}
@@ -429,6 +447,14 @@ body.locked{overflow:hidden;}
       <div class="pages" id="pages"></div>
       <div class="reader-hint">内容已加水印，仅限本人查看</div>
     </main>
+  </div>
+</div>
+
+<!-- ================= 文件搜索弹层 ================= -->
+<div id="filePicker" class="picker" hidden>
+  <div class="picker-card">
+    <input id="pickerSearch" type="text" placeholder="搜索文件名…" spellcheck="false" autocomplete="off">
+    <div id="pickerList" class="picker-list"></div>
   </div>
 </div>
 
@@ -557,7 +583,8 @@ function renderMenu(){
 // ---------- 打开文件 ----------
 // 懒加载：先建占位（按页高），滚动到附近才渲染。
 // 72 页一次性渲染会产生 3 万个 DOM 节点，滚动会卡死。
-let RENDER = {doc:null, scale:1.25, pending:new Set(), done:new Set()};
+const BASE_SCALE = 1.5;   // 100% 档对应的渲染倍率
+let RENDER = {doc:null, scale:BASE_SCALE, pending:new Set(), done:new Set()};
 
 async function openFile(id){
   const entry = CURRENT_FILES.find(f => f.id === id);
@@ -570,7 +597,7 @@ async function openFile(id){
     const buf = await fetch(entry.enc, {cache:'no-store'}).then(r=>r.arrayBuffer());
     const plain = await decryptBytes(new Uint8Array(buf), entry);
     const doc = await pdfjsLib.getDocument({data: plain}).promise;
-    RENDER = {doc:doc, scale:1.25, pending:new Set(), done:new Set()};
+    RENDER = {doc:doc, scale:BASE_SCALE, pending:new Set(), done:new Set()};
 
     // 先取第一页尺寸，其余按同尺寸估算占位
     const first = await doc.getPage(1);
@@ -635,14 +662,20 @@ async function renderVisible(){
 async function renderOne(i, wrap){
   try{
     const page = await RENDER.doc.getPage(i);
+    // 高分屏清晰渲染：canvas 按 devicePixelRatio 出图，CSS 尺寸保持布局尺寸
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
     const vp = page.getViewport({scale:RENDER.scale});
     const cv = document.createElement('canvas');
-    cv.width = vp.width; cv.height = vp.height;
+    cv.width = Math.floor(vp.width * dpr);
+    cv.height = Math.floor(vp.height * dpr);
+    cv.style.width = Math.floor(vp.width) + 'px';
+    cv.style.height = Math.floor(vp.height) + 'px';
     wrap.innerHTML = '';
     wrap.appendChild(cv);
-    await page.render({canvasContext: cv.getContext('2d'), viewport: vp}).promise;
-    wrap.style.width = Math.round(vp.width)+'px';
-    wrap.style.height = Math.round(vp.height)+'px';
+    await page.render({canvasContext: cv.getContext('2d'), viewport: vp,
+      transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null}).promise;
+    wrap.style.width = Math.floor(vp.width)+'px';
+    wrap.style.height = Math.floor(vp.height)+'px';
     overlayWatermark(wrap, CURRENT.姓名);
     RENDER.done.add(i);
   }catch(e){
@@ -702,10 +735,10 @@ document.addEventListener('keydown', e => {
 });
 // ---------- 缩放 ----------
 function setScale(next){
-  next = Math.max(0.6, Math.min(2.2, next));
+  next = Math.max(0.6, Math.min(3, next));
   if(Math.abs(next - RENDER.scale) < 0.01) return;
   RENDER.scale = next;
-  $('#zoomLabel').textContent = Math.round(next/1.25*100) + '%';
+  $('#zoomLabel').textContent = Math.round(next/BASE_SCALE*100) + '%';
   // 已渲染的页重画，未渲染的页按新比例重算占位高度
   const doc = RENDER.doc;
   if(!doc) return;
@@ -758,10 +791,37 @@ document.getElementById('reader').addEventListener('scroll', () => {
   requestAnimationFrame(() => { scrollTick = false; renderVisible(); updateCurrentPage(); });
 }, {passive:true});
 
-$('#menuToggle').onclick = () => {
-  document.querySelector('.wrap').classList.toggle('menu-open');
-  $('#menu').scrollIntoView({behavior:'smooth'});
-};
+// ---------- 文件搜索弹层 ----------
+// 点「文件列表」→ 屏幕中间弹搜索框，边打字边过滤，点文件直接打开
+const picker = $('#filePicker'), pickerSearch = $('#pickerSearch'), pickerList = $('#pickerList');
+
+function renderPickerList(q){
+  const s = (q||'').trim().toLowerCase();
+  const hits = CURRENT_FILES.filter(f => !s
+    || (f.标题||'').toLowerCase().includes(s)
+    || (f.说明||'').toLowerCase().includes(s)
+    || (f.id||'').toLowerCase().includes(s));
+  pickerList.innerHTML = hits.length ? hits.map(f =>
+    `<button class="picker-item" data-id="${f.id}"><span>${f.标题}</span><small>${(f.bytes/1048576).toFixed(1)} MB</small></button>`
+  ).join('') : '<div class="picker-empty">没有匹配的文件</div>';
+  pickerList.querySelectorAll('.picker-item').forEach(b => {
+    b.onclick = () => { closePicker(); openFile(b.dataset.id); };
+  });
+}
+function openPicker(){
+  pickerSearch.value = '';
+  renderPickerList('');
+  picker.hidden = false;
+  pickerSearch.focus();
+}
+function closePicker(){ picker.hidden = true; }
+
+$('#menuToggle').onclick = openPicker;
+picker.addEventListener('click', e => { if(e.target === picker) closePicker(); });
+pickerSearch.addEventListener('input', () => renderPickerList(pickerSearch.value));
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape' && !picker.hidden) closePicker();
+});
 </script>
 </body>
 </html>
