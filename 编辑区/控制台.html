@@ -820,7 +820,7 @@ function renderGrid() {
   }
   g.innerHTML = col.照片.map(p => {
     const card = STATE.cards.find(c => c === p.文件);
-    const img = card ? `<img src="/site/cards/${card}" alt="">`
+    const img = card ? `<img src="/assets/${card}" alt="">`
                      : `<div style="padding:40px;color:#666;font-size:12px">待生成</div>`;
     return `<div class="shot ${STATE.sel === p.文件 ? 'sel' : ''}" data-f="${p.文件}">
       <button class="shot-del" data-del="${p.文件}" title="从照片集移除">×</button>

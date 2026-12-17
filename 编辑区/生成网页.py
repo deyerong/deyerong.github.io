@@ -2,8 +2,8 @@
 """
 德业荣的照片墙 · 本地构建脚本
 ------------------------------------------------
-读 编辑区/站点配置.json → 裁切压缩照片 → 生成 site/index.html
-并把 style.css / main.js 以内容哈希命名发布（自动绕开 GitHub Pages 的缓存窗口）
+读 编辑区/站点配置.json → 裁切压缩照片 → 站点产物统一写入 assets/（主图、cards、thumbs、哈希命名的 css/js）
+并生成 index.html（自动绕开 GitHub Pages 的缓存窗口）
 
 用法：
     python 编辑区/生成网页.py            只生成，不提交
@@ -29,7 +29,8 @@ except Exception as e:  # pragma: no cover
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # 项目根 = 仓库根 = 站点根
 EDIT = os.path.join(ROOT, "编辑区")
-SITE = ROOT          # 站点产物直接写在仓库根（GitHub Pages 发布的就是这里）
+SITE = ROOT                        # 站点根 = 仓库根（GitHub Pages 发布的就是这里）
+ASSETS = os.path.join(SITE, "assets")   # 全部站点静态产物：主图 + cards + thumbs + css/js
 CONFIG = os.path.join(EDIT, "站点配置.json")
 LIVE = "https://deyerong.github.io/"
 
@@ -58,8 +59,7 @@ def resolve_source(src):
       1) 绝对路径
       2) 相对项目根目录（编辑区的上一级）
       3) 相对项目根的 素材/ 目录
-      4) 相对项目根的 新照片/ 目录
-      5) 相对编辑区目录（编辑区/新照片/…）
+      4) 相对编辑区目录（编辑区/…）
     """
     if not src:
         return None
@@ -72,9 +72,7 @@ def resolve_source(src):
         parts = src.split("/")
         cands.append(os.path.join(ROOT, *parts))
         cands.append(os.path.join(ROOT, "素材", *parts))
-        cands.append(os.path.join(ROOT, "新照片", *parts))
         cands.append(os.path.join(EDIT, *parts))
-        cands.append(os.path.join(EDIT, "新照片", *parts))
 
     for p in cands:
         p = os.path.normpath(p)
@@ -144,8 +142,8 @@ def save_jpg(im, path, maxw=None, quality=82):
 RATIOS = {"16:9": 16 / 9, "4:5": 4 / 5, "1:1": 1.0, "3:2": 1.5, "9:16": 9 / 16}
 
 
-def build_photo(p, site_dir, prefix=""):
-    """处理一张照片：主图 + cards + thumbs。返回主图绝对路径。
+def build_photo(p):
+    """处理一张照片：主图 + cards + thumbs 全部写入 assets/。返回主图绝对路径。
 
     模式由 p['裁切'] 决定：
       fill（默认）—— 按 比例 裁切，画面会被切掉一部分
@@ -154,7 +152,7 @@ def build_photo(p, site_dir, prefix=""):
     src = resolve_source(p.get("源"))
     if not src:
         # 原图找不到就直接复用已有的成品图，不报错
-        existing = os.path.join(site_dir, p["文件"])
+        existing = os.path.join(ASSETS, p["文件"])
         if os.path.isfile(existing):
             log("    = %-16s (原图缺失，沿用已有成品)" % p["文件"])
         else:
@@ -173,13 +171,13 @@ def build_photo(p, site_dir, prefix=""):
         main = im.convert("RGB")
     else:
         main = crop_to(im, ratio, fx, fy)
-    main_path = os.path.join(site_dir, p["文件"])
+    main_path = os.path.join(ASSETS, p["文件"])
     kb = save_jpg(main, main_path, maxw)
 
     # cards：卡片用的完整构图版本（相纸上完整显示，不裁）
     # thumbs：胶片条缩略图，同样保留完整构图（缩略图小，裁切会破坏画面）
-    card_dir = os.path.join(site_dir, "cards")
-    thumb_dir = os.path.join(site_dir, "thumbs")
+    card_dir = os.path.join(ASSETS, "cards")
+    thumb_dir = os.path.join(ASSETS, "thumbs")
     os.makedirs(card_dir, exist_ok=True)
     os.makedirs(thumb_dir, exist_ok=True)
 
@@ -213,7 +211,7 @@ def collection_html(col, idx):
 
     # 胶片缩略条：重复两遍做无缝循环
     strip = "\n".join(
-        '            <img src="thumbs/%s" alt="" draggable="false">'
+        '            <img src="assets/thumbs/%s" alt="" draggable="false">'
         % esc(p["文件"]) for p in photos)
     strip = strip + "\n" + strip
 
@@ -222,9 +220,9 @@ def collection_html(col, idx):
         alt = p.get("alt") or (p.get("说明") or p.get("标题") or "").rstrip("。")
         ratio = p.get("比例", "4:5")
         cards.append(
-            '          <li class="card" data-src="%s" data-title="%s" data-group="%s" '
+            '          <li class="card" data-src="assets/%s" data-title="%s" data-group="%s" '
             'data-time="%s" data-device="%s" data-desc="%s" data-ratio="%s" style="--i:%d">\n'
-            '            <figure class="card-fig"><img src="cards/%s" alt="%s" width="1200" height="900"></figure>'
+            '            <figure class="card-fig"><img src="assets/cards/%s" alt="%s" width="1200" height="900"></figure>'
             '<div class="card-text"><p class="card-title">%s</p></div>\n'
             '          </li>' % (
                 esc(p["文件"]), esc(p.get("标题", "")), esc(p.get("题材", "其他")),
@@ -294,12 +292,12 @@ def build_html(cfg, css_name, js_name):
 <meta name="description" content="%(desc)s">
 <meta property="og:title" content="%(title)s">
 <meta property="og:description" content="%(ogdesc)s">
-<meta property="og:image" content="https://deyerong.github.io/%(firstimg)s">
+<meta property="og:image" content="https://deyerong.github.io/assets/%(firstimg)s">
 <link rel="icon" href="data:image/svg+xml,%%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%%3E%%3Crect width='32' height='32' fill='%%230d0c0b'/%%3E%%3Crect x='7' y='7' width='8' height='8' fill='%%23e9e9e5'/%%3E%%3Crect x='17' y='7' width='8' height='8' fill='%%23e9e9e5'/%%3E%%3Crect x='7' y='17' width='8' height='8' fill='%%23e9e9e5'/%%3E%%3Crect x='17' y='17' width='8' height='8' fill='%%23e9e9e5'/%%3E%%3C/svg%%3E">
 <link rel="preconnect" href="https://api.fontshare.com">
 <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
 <link href="https://api.fontshare.com/v2/css?f[]=playfair-display@500,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="%(css)s">
+<link rel="stylesheet" href="assets/%(css)s">
 <script>document.documentElement.classList.add("js");</script>
 <noscript><style>.view{display:block!important}.collection-body{display:block!important}</style></noscript>
 </head>
@@ -396,7 +394,7 @@ def build_html(cfg, css_name, js_name):
   <p class="lb-count" id="lbCount" aria-live="polite"></p>
 </div>
 
-<script src="%(js)s"></script>
+<script src="assets/%(js)s"></script>
 </body>
 </html>
 """ % dict(
@@ -411,7 +409,7 @@ def build_html(cfg, css_name, js_name):
         github=esc(site.get("GitHub链接", "https://github.com/deyerong")),
         share_files=esc(site.get("分享文件链接", "share/files/")),
         cols=cols_html,
-        aboutimg=esc(about.get("照片", "")),
+        aboutimg=esc(("assets/" + about.get("照片", "")) if about.get("照片") else ""),
         aboutcap=esc(about.get("照片说明", "")),
         abouttitle=esc(about.get("标题", "关于我")),
         aboutlead=esc(about.get("引子", "")),
@@ -426,7 +424,7 @@ def build_html(cfg, css_name, js_name):
 # ---------------------------------------------------------------- 发布
 
 def publish_assets():
-    """把 style.css / main.js 以内容哈希命名写进 site/，并清理旧版本。"""
+    """把 style.css / main.js 以内容哈希命名写进 assets/，并清理旧版本。"""
     css_src = os.path.join(EDIT, "style.css")
     js_src = os.path.join(EDIT, "main.js")
 
@@ -438,17 +436,18 @@ def publish_assets():
     css_name = "style.%s.css" % css_hash
     js_name = "main.%s.js" % js_hash
 
-    with open(os.path.join(SITE, css_name), "wb") as f:
+    os.makedirs(ASSETS, exist_ok=True)
+    with open(os.path.join(ASSETS, css_name), "wb") as f:
         f.write(css_bytes)
-    with open(os.path.join(SITE, js_name), "wb") as f:
+    with open(os.path.join(ASSETS, js_name), "wb") as f:
         f.write(js_bytes)
 
     # 清理旧版本文件（只留当前的）
-    for f in os.listdir(SITE):
+    for f in os.listdir(ASSETS):
         if re.fullmatch(r"style\.[0-9a-f]{8}\.css", f) and f != css_name:
-            os.remove(os.path.join(SITE, f))
+            os.remove(os.path.join(ASSETS, f))
         if re.fullmatch(r"main\.[0-9a-f]{8}\.js", f) and f != js_name:
-            os.remove(os.path.join(SITE, f))
+            os.remove(os.path.join(ASSETS, f))
 
     log("  样式 → %s" % css_name)
     log("  脚本 → %s" % js_name)
@@ -517,31 +516,32 @@ def cleanup_outputs(cfg):
             live.add(p["文件"])
 
     removed = 0
-    # 根目录：保留照片集用图 + 人像
     keep_root = set(live)
     ap = cfg.get("关于我照片源")
     if ap:
         keep_root.add(ap["文件"])
-    for fn in os.listdir(SITE):
-        # 只处理根目录下的图片文件，不碰子目录（素材/ 新照片/ cards/ thumbs/ 编辑区/）
-        if not fn.lower().endswith(".jpg"):
-            continue
-        full = os.path.join(SITE, fn)
-        if not os.path.isfile(full):
-            continue
-        if fn not in keep_root:
-            os.remove(full)
-            removed += 1
 
-    # cards / thumbs：只保留照片集用图
-    for sub in ("cards", "thumbs"):
-        d = os.path.join(SITE, sub)
-        if not os.path.isdir(d):
-            continue
-        for fn in os.listdir(d):
-            if fn.lower().endswith(".jpg") and fn not in live:
-                os.remove(os.path.join(d, fn))
+    if os.path.isdir(ASSETS):
+        # assets 根：保留照片集用图 + 人像
+        for fn in os.listdir(ASSETS):
+            if not fn.lower().endswith(".jpg"):
+                continue
+            full = os.path.join(ASSETS, fn)
+            if not os.path.isfile(full):
+                continue
+            if fn not in keep_root:
+                os.remove(full)
                 removed += 1
+
+        # assets/cards、assets/thumbs：只保留照片集用图
+        for sub in ("cards", "thumbs"):
+            d = os.path.join(ASSETS, sub)
+            if not os.path.isdir(d):
+                continue
+            for fn in os.listdir(d):
+                if fn.lower().endswith(".jpg") and fn not in live:
+                    os.remove(os.path.join(d, fn))
+                    removed += 1
 
     if removed:
         log("  清理了 %d 个不再使用的旧产物" % removed)
@@ -553,7 +553,7 @@ def main():
 
     log("[1/4] 读取配置")
     cfg = read_config()
-    os.makedirs(SITE, exist_ok=True)
+    os.makedirs(ASSETS, exist_ok=True)
 
     log("")
     log("[2/4] 处理照片与生成网页")
@@ -579,11 +579,11 @@ def main():
     for col in cfg.get("照片集", []):
         log("  照片集「%s」" % col.get("标题", col.get("id")))
         for p in col.get("照片", []):
-            build_photo(p, SITE)
+            build_photo(p)
 
     ap = cfg.get("关于我照片源")
     if ap:
-        build_photo(ap, SITE)
+        build_photo(ap)
 
     cleanup_outputs(cfg)
 

@@ -29,7 +29,8 @@ from urllib.parse import urlparse, parse_qs, unquote
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EDIT = os.path.join(ROOT, "编辑区")
-SITE = ROOT          # 站点产物直接写在仓库根
+SITE = ROOT                        # 站点根 = 仓库根
+ASSETS = os.path.join(ROOT, "assets")   # 站点静态产物（主图/cards/thumbs/css/js）
 CONFIG = os.path.join(EDIT, "站点配置.json")
 PANEL = os.path.join(EDIT, "控制台.html")
 LIVE = "https://deyerong.github.io/"
@@ -213,7 +214,7 @@ def save_photo_meta(payload):
 
 
 def add_photo(payload):
-    """把一张新照片加入照片集（原图存 素材/ 或 新照片/）。"""
+    """把一张新照片加入照片集（原图存 素材/<作品集名>/）。"""
     cfg = read_config()
     cid = payload.get("collection")
     src = payload.get("source")   # 相对于项目的路径
@@ -655,7 +656,7 @@ def share_build():
 
 
 def list_sources():
-    """列出可添加的源文件（素材/ 与 新照片/ 下的图片）。
+    """列出可添加的源文件（素材/ 下的图片）。
 
     已经在某个照片集里用过的源文件会被标为「已使用」但仍列出，
     这样用户能看懂哪个原图对应哪张照片。
@@ -669,8 +670,7 @@ def list_sources():
                 used[src.replace("\\", "/")] = "%s / %s" % (col.get("标题", ""), ph.get("标题", ""))
 
     out = []
-    for base, label in [(os.path.join(ROOT, "新照片"), "新照片"),
-                        (os.path.join(ROOT, "素材"), "素材")]:
+    for base, label in [(os.path.join(ROOT, "素材"), "素材")]:
         if not os.path.isdir(base):
             continue
         for dirpath, _, files in os.walk(base):
@@ -679,7 +679,7 @@ def list_sources():
                     continue
                 full = os.path.join(dirpath, fn)
                 rel = os.path.relpath(full, ROOT).replace("\\", "/")
-                if rel.startswith("site/"):
+                if rel.startswith("assets/"):
                     continue
                 out.append({
                     "path": rel,
@@ -691,9 +691,9 @@ def list_sources():
 
 
 def preview_assets():
-    """给前端用的缩略图：返回 site/cards 下现有图的可访问路径。"""
+    """给前端用的缩略图：返回 assets/cards 下现有图的文件名。"""
     cards = []
-    cdir = os.path.join(SITE, "cards")
+    cdir = os.path.join(ASSETS, "cards")
     if os.path.isdir(cdir):
         for fn in sorted(os.listdir(cdir)):
             if fn.lower().endswith(".jpg"):
@@ -727,9 +727,44 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def do_GET(self):
         try:
+            if self._serve_static():
+                return
             self._route_get()
         except Exception as e:
             self._json({"ok": False, "error": str(e)}, 500)
+
+    def _serve_static(self):
+        """本地静态映射，供面板预览：
+        /assets/* → 仓库根 assets/（站点产物缩略图）
+        /site/*   → 仓库根（完整站点预览，index.html 里的相对路径会自然落到 /site/assets/*）
+        返回 True 表示已处理本次请求。
+        """
+        p = unquote(urlparse(self.path).path)
+        if p.startswith("/assets/"):
+            base, rel = ASSETS, p[len("/assets/"):]
+        elif p.startswith("/site/"):
+            base, rel = ROOT, p[len("/site/"):]
+        else:
+            return False
+
+        full = os.path.normpath(os.path.join(base, *rel.split("/")))
+        if not full.startswith(os.path.normpath(base)) or not os.path.isfile(full):
+            self._json({"ok": False, "error": "not found"}, 404)
+            return True
+
+        ctype = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
+                 ".webp": "image/webp", ".css": "text/css", ".js": "text/javascript",
+                 ".html": "text/html; charset=utf-8", ".pdf": "application/pdf",
+                 ".svg": "image/svg+xml", ".json": "application/json",
+                 }.get(os.path.splitext(full)[1].lower(), "application/octet-stream")
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(os.path.getsize(full)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        with open(full, "rb") as f:
+            self.wfile.write(f.read())
+        return True
 
     def _route_get(self):
         u = urlparse(self.path)

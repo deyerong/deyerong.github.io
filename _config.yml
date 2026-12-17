@@ -7,7 +7,6 @@
 exclude:
   - 编辑区
   - 素材
-  - 新照片
   - 分享文件
   - share/photos
   - README.md
