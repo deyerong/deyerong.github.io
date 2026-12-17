@@ -83,6 +83,49 @@ def safe_stem(name):
     return s or "file"
 
 
+# ------------------------------------------------------------------ 密钥导出
+
+KEYFILE = os.path.join(EDIT, "密钥管理.txt")
+
+
+def export_keys():
+    """把密钥明文导出成一份可读的 txt（密钥管理器）。
+
+    本地专用：已在 .gitignore 排除，绝不进仓库、绝不上线。
+    每次构建或加人后自动重写，永远和 分享配置.json 同步。
+    """
+    conf = load_conf()
+    people = conf.get("授权人", [])
+    files = conf.get("文件", [])
+    lines = [
+        "密钥管理 · 分享文件（德业荣的照片墙）",
+        "导出时间：%s" % time.strftime("%Y-%m-%d %H:%M"),
+        "分享页  ：https://deyerong.github.io/share/files/",
+        "对方使用：打开分享页 → 输入「密钥 + 姓名」→ 顶栏「文件列表」可搜索文件",
+        "注意    ：本文件含密钥明文，仅限本机保存，不要发给任何人。",
+        "",
+        "================ 授权人（%d 人） ================" % len(people),
+    ]
+    for p in people:
+        dev = p.get("设备码白名单") or []
+        lines += [
+            "",
+            "姓名    ：%s" % p["姓名"],
+            "密钥    ：%s" % p["密钥明文"],
+            "备注    ：%s" % (p.get("备注") or "—"),
+            "状态    ：%s" % ("启用" if p.get("启用", True) else "停用"),
+            "创建时间：%s" % p.get("创建时间", "—"),
+            "设备绑定：%s" % ("、".join(dev) if dev else "未开启（密钥在哪台电脑都能用）"),
+        ]
+    lines += ["", "================ 分享的文件（%d 份） ================" % len(files)]
+    for f in files:
+        lines.append("- %s（%.1f MB · 源：分享文件/%s）"
+                     % (f.get("标题", f["id"]), f.get("大小", 0) / 1048576.0, f["源"]))
+    with open(KEYFILE, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+    return KEYFILE
+
+
 # ------------------------------------------------------------------ 配置
 
 def load_conf():
@@ -246,6 +289,8 @@ def build_share():
         f.write(html)
 
     # ---- 分享入口按钮要用的链接 ----
+    keyfile = export_keys()
+    log("  密钥已导出 → %s" % os.path.relpath(keyfile, ROOT))
     return {
         "人": [p["姓名"] for p in people],
         "文件": [f["标题"] for f in files],
@@ -709,10 +754,11 @@ function overlayWatermark(wrap, who){
 
   // 用一张小尺寸的 SVG 图平铺整页：background-repeat 平铺，
   // 一个 DOM 节点、零子节点 —— 比生成上百个 <text> 快得多。
-  const TW = 340, TH = 150;
+  // 密度刻意放低：瓦片越大水印越稀疏，别盖过正文。
+  const TW = 520, TH = 280;
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="'+TW+'" height="'+TH+'">'
-    + '<text x="20" y="78" transform="rotate(-28 20 78)" font-family="sans-serif" '
-    + 'font-size="15" fill="rgba(0,0,0,0.30)" letter-spacing="0.5">'
+    + '<text x="60" y="170" transform="rotate(-28 60 170)" font-family="sans-serif" '
+    + 'font-size="16" fill="rgba(0,0,0,0.22)" letter-spacing="0.5">'
     + escXml(text) + '</text></svg>';
   const uri = 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
   wm.style.backgroundImage = uri;
@@ -835,10 +881,11 @@ if __name__ == "__main__":
         i = args.index("--add-person")
         name = args[i+1] if len(args) > i+1 else "未命名"
         role = args[i+2] if len(args) > i+2 else ""
-        p, isnew = add_person(name, role=role)
+        p, isnew = add_person(name, note=role)
         if isnew:
             print("已添加授权人：%s" % p["姓名"])
             print("密钥：%s" % p["密钥明文"])
+            print("密钥已写入：%s" % export_keys())
         else:
             print("已存在：%s" % p["姓名"])
 

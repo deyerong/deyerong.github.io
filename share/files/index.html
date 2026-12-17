@@ -189,9 +189,9 @@ body.locked{overflow:hidden;}
 import * as pdfjsLib from './vendor/pdf.min.js';
 pdfjsLib.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.js';
 
-const AUTH = [{"i": 0, "姓名": "李庆妍", "备注": "", "salt": "nX0LwQqn9IjRHtorwJEdYQ==", "iter": 200000, "hash": "vVNO0HbP6drhT5q9B9eQq1R8dD6ZctuZTlFefFaesF0=", "devices": []}];
-const MANIFEST = {"0": [{"id": "英语期末复习题目合集", "标题": "英语期末复习题目合集", "说明": "", "enc": "f/英语期末复习题目合集-00.bin", "salt": "59XCX8m3R/fSSYCm2tmohQ==", "nonce": "xyAdHNgYTeioF3YD", "bytes": 2461628}, {"id": "摘录卷01_标注版", "标题": "摘录卷01_标注版", "说明": "", "enc": "f/摘录卷01_标注版-00.bin", "salt": "9yTDP/xWSL84xwbq7oQTeg==", "nonce": "Y29AiGrYvwuFk4C/", "bytes": 495499}]};
-const FILES = [{"id": "英语期末复习题目合集", "标题": "英语期末复习题目合集", "说明": ""}, {"id": "摘录卷01_标注版", "标题": "摘录卷01_标注版", "说明": ""}];
+const AUTH = [{"i": 0, "姓名": "李庆妍", "备注": "", "salt": "nX0LwQqn9IjRHtorwJEdYQ==", "iter": 200000, "hash": "vVNO0HbP6drhT5q9B9eQq1R8dD6ZctuZTlFefFaesF0=", "devices": []}, {"i": 1, "姓名": "叶文凯", "备注": "朋友", "salt": "r8kq7z8r5erm0UN8yiPrFA==", "iter": 200000, "hash": "OsiMr+7uzNa7wNxFmTEJGy4lU0dPRjc2ioccJ4wKToY=", "devices": []}];
+const MANIFEST = {"0": [{"id": "英语期末复习题目合集", "标题": "英语期末复习题目合集", "说明": "", "enc": "f/英语期末复习题目合集-00.bin", "salt": "UMKPvOQ490HIjMp+j0OvZQ==", "nonce": "r4YnR5DYCU4EXB2P", "bytes": 2461628}, {"id": "摘录卷01_标注版", "标题": "摘录卷01_标注版", "说明": "", "enc": "f/摘录卷01_标注版-00.bin", "salt": "4O6RhZ/1yORh2h87iFp72w==", "nonce": "z+8VWOcSCWghj5T1", "bytes": 495499}, {"id": "题型统计表", "标题": "题型统计表", "说明": "", "enc": "f/题型统计表-00.bin", "salt": "w19HZVyzmkF3JEYmMkSaSA==", "nonce": "OBdNi84L9gUE8wgo", "bytes": 269458}], "1": [{"id": "英语期末复习题目合集", "标题": "英语期末复习题目合集", "说明": "", "enc": "f/英语期末复习题目合集-01.bin", "salt": "gbMB2LJJDNq2YBhMDaVReg==", "nonce": "t1MdKkW87RCr5PCX", "bytes": 2461628}, {"id": "摘录卷01_标注版", "标题": "摘录卷01_标注版", "说明": "", "enc": "f/摘录卷01_标注版-01.bin", "salt": "vWaSAYPT6sdCOqfZOSxZeA==", "nonce": "lmLOWlWq7vjvKOx+", "bytes": 495499}, {"id": "题型统计表", "标题": "题型统计表", "说明": "", "enc": "f/题型统计表-01.bin", "salt": "fiSEICwWthW1KOtSsjPHiA==", "nonce": "uvibCbR3FbXm5uu0", "bytes": 269458}]};
+const FILES = [{"id": "英语期末复习题目合集", "标题": "英语期末复习题目合集", "说明": ""}, {"id": "摘录卷01_标注版", "标题": "摘录卷01_标注版", "说明": ""}, {"id": "题型统计表", "标题": "题型统计表", "说明": ""}];
 
 const $ = s => document.querySelector(s);
 const gate = $('#gate'), app = $('#app'), pagesEl = $('#pages'), menuList = $('#menuList');
@@ -436,10 +436,11 @@ function overlayWatermark(wrap, who){
 
   // 用一张小尺寸的 SVG 图平铺整页：background-repeat 平铺，
   // 一个 DOM 节点、零子节点 —— 比生成上百个 <text> 快得多。
-  const TW = 340, TH = 150;
+  // 密度刻意放低：瓦片越大水印越稀疏，别盖过正文。
+  const TW = 520, TH = 280;
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="'+TW+'" height="'+TH+'">'
-    + '<text x="20" y="78" transform="rotate(-28 20 78)" font-family="sans-serif" '
-    + 'font-size="15" fill="rgba(0,0,0,0.30)" letter-spacing="0.5">'
+    + '<text x="60" y="170" transform="rotate(-28 60 170)" font-family="sans-serif" '
+    + 'font-size="16" fill="rgba(0,0,0,0.22)" letter-spacing="0.5">'
     + escXml(text) + '</text></svg>';
   const uri = 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
   wm.style.backgroundImage = uri;
