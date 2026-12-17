@@ -162,7 +162,7 @@ def add_person(name, note=""):
 
 
 def add_file(src_name, title="", desc=""):
-    """把 分享文件/ 里的一个 PDF 登记进配置。"""
+    """把 分享文件/ 里的一个文件登记进配置。支持 PDF 与 Markdown。"""
     conf = load_conf()
     path = os.path.join(SRC_DIR, src_name)
     if not os.path.isfile(path):
@@ -174,6 +174,7 @@ def add_file(src_name, title="", desc=""):
     f = {
         "id": stem,
         "源": src_name,
+        "类型": "md" if src_name.lower().endswith(".md") else "pdf",
         "标题": title or stem,
         "说明": desc,
         "大小": os.path.getsize(path),
@@ -246,6 +247,7 @@ def build_share():
                 "id": f["id"],
                 "标题": f["标题"],
                 "说明": f.get("说明", ""),
+                "type": f.get("类型", "pdf"),
                 "enc": "f/" + fname,
                 "salt": meta["salt"],
                 "nonce": meta["nonce"],
@@ -309,7 +311,8 @@ def render_page(auth, files, manifest):
     page = page.replace("__AUTH__", json.dumps(auth, ensure_ascii=False))
     page = page.replace("__MANIFEST__", json.dumps(manifest, ensure_ascii=False))
     page = page.replace("__FILES__", json.dumps(
-        [{"id": f["id"], "标题": f["标题"], "说明": f.get("说明", "")} for f in files],
+        [{"id": f["id"], "标题": f["标题"], "说明": f.get("说明", ""),
+          "type": f.get("类型", "pdf")} for f in files],
         ensure_ascii=False))
     return page
 
@@ -414,6 +417,38 @@ body.locked{overflow:hidden;}
 .wm-lite i{position:absolute;right:12px;bottom:9px;font-style:normal;font-size:12px;
   color:rgba(0,0,0,.45);letter-spacing:.04em;
   background:rgba(255,255,255,.55);padding:2px 7px;border-radius:3px;}
+
+/* ---------- Markdown 文档视图 ----------
+   与 PDF 相似的形式：同一张白纸（.page-wrap）、同一层水印（.wm），
+   区别只是内容为连续排版，没有分页。 */
+.doc-md{width:min(860px, calc(100% - 32px));}
+.doc-body{padding:46px 54px 58px;font-size:15.5px;line-height:1.9;color:#22211f;
+  overflow-wrap:break-word;}
+.doc-body h1,.doc-body h2,.doc-body h3,.doc-body h4{line-height:1.4;margin:1.5em 0 .6em;}
+.doc-body h1{font-size:24px;margin-top:.2em;border-bottom:2px solid #e5e2db;padding-bottom:10px;}
+.doc-body h2{font-size:20px;}
+.doc-body h3{font-size:17px;}
+.doc-body p{margin:.55em 0;}
+.doc-body ul,.doc-body ol{margin:.55em 0;padding-left:1.6em;}
+.doc-body li{margin:.25em 0;}
+.doc-body strong{font-weight:700;}
+.doc-body blockquote{border-left:3px solid #c9c5bd;margin:.8em 0;padding:2px 16px;
+  color:#5c5952;background:#faf9f7;}
+.doc-body hr{border:0;border-top:1px solid #e5e2db;margin:1.6em 0;}
+.doc-body table{border-collapse:collapse;width:100%;margin:.9em 0;font-size:14px;display:block;
+  overflow-x:auto;}
+.doc-body th,.doc-body td{border:1px solid #d8d5cf;padding:6px 10px;text-align:left;}
+.doc-body th{background:#f4f2ee;font-weight:600;white-space:nowrap;}
+.doc-body tr:nth-child(2n) td{background:#fbfaf8;}
+.doc-body code{background:#f1efe9;border:1px solid #e2dfd9;border-radius:4px;
+  padding:1px 5px;font-size:13.5px;font-family:ui-monospace,Consolas,monospace;}
+.doc-body pre{background:#f4f2ee;border:1px solid #e2dfd9;border-radius:8px;
+  padding:12px 16px;overflow-x:auto;margin:.8em 0;}
+.doc-body pre code{background:none;border:0;padding:0;}
+.doc-body img{max-width:100%;}
+/* md 视图没有页概念：隐藏页码跳转与缩放控件 */
+body.md-view #zoomOut,body.md-view #zoomIn,body.md-view #zoomLabel,
+body.md-view #pageJump,body.md-view #pageTotal,body.md-view .bar-sep{display:none;}
 .reader-hint{position:absolute;left:0;right:0;bottom:0;padding:10px;text-align:center;
   font-size:12px;color:#5f5c56;pointer-events:none;}
 
@@ -503,6 +538,7 @@ body.locked{overflow:hidden;}
   </div>
 </div>
 
+<script src="vendor/marked.min.js"></script>
 <script type="module">
 import * as pdfjsLib from './vendor/pdf.min.js';
 pdfjsLib.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.js';
@@ -618,7 +654,7 @@ function enter(person, key){
 
 function renderMenu(){
   menuList.innerHTML = CURRENT_FILES.map(f =>
-    `<button class="menu-item" data-id="${f.id}">${f.标题}<small>${(f.bytes/1048576).toFixed(1)} MB</small></button>`
+    `<button class="menu-item" data-id="${f.id}">${f.标题}<small>${fmtSize(f.bytes)}</small></button>`
   ).join('');
   menuList.querySelectorAll('.menu-item').forEach(b => {
     b.onclick = () => openFile(b.dataset.id);
@@ -641,7 +677,10 @@ async function openFile(id){
   try{
     const buf = await fetch(entry.enc, {cache:'no-store'}).then(r=>r.arrayBuffer());
     const plain = await decryptBytes(new Uint8Array(buf), entry);
+    if(entry.type === 'md') return openMarkdown(entry, plain);
+
     const doc = await pdfjsLib.getDocument({data: plain}).promise;
+    document.body.classList.remove('md-view');
     RENDER = {doc:doc, scale:BASE_SCALE, pending:new Set(), done:new Set()};
 
     // 先取第一页尺寸，其余按同尺寸估算占位
@@ -672,6 +711,38 @@ async function openFile(id){
   }catch(e){
     pagesEl.innerHTML = '<div style="color:#e89a86;padding:60px;font-size:14px;">打开失败：'+e.message+'</div>';
   }
+}
+
+// ---------- Markdown 文档 ----------
+// 与 PDF 同一张白纸、同一层满页水印；内容是连续排版，没有分页。
+function fmtSize(n){
+  return n >= 1048576 ? (n/1048576).toFixed(1) + ' MB'
+                      : Math.max(1, Math.round(n/1024)) + ' KB';
+}
+
+function openMarkdown(entry, plain){
+  RENDER = {doc:null, scale:BASE_SCALE, pending:new Set(), done:new Set()};
+  document.body.classList.add('md-view');
+
+  const text = new TextDecoder('utf-8').decode(plain);
+  let html;
+  try{
+    html = marked.parse(text, {mangle:false, headerIds:false});
+  }catch(e){
+    html = '<pre>' + escXml(text) + '</pre>';
+  }
+
+  const wrap = document.createElement('div');
+  wrap.className = 'page-wrap doc-md';
+  const body = document.createElement('div');
+  body.className = 'doc-body';
+  body.innerHTML = html;
+  wrap.appendChild(body);
+
+  pagesEl.innerHTML = '';
+  pagesEl.appendChild(wrap);
+  $('#pageTotal').textContent = '';
+  overlayWatermark(wrap, CURRENT.姓名);
 }
 
 // 渲染滚动视野附近的页
@@ -848,7 +919,7 @@ function renderPickerList(q){
     || (f.说明||'').toLowerCase().includes(s)
     || (f.id||'').toLowerCase().includes(s));
   pickerList.innerHTML = hits.length ? hits.map(f =>
-    `<button class="picker-item" data-id="${f.id}"><span>${f.标题}</span><small>${(f.bytes/1048576).toFixed(1)} MB</small></button>`
+    `<button class="picker-item" data-id="${f.id}"><span>${f.标题}</span><small>${fmtSize(f.bytes)}</small></button>`
   ).join('') : '<div class="picker-empty">没有匹配的文件</div>';
   pickerList.querySelectorAll('.picker-item').forEach(b => {
     b.onclick = () => { closePicker(); openFile(b.dataset.id); };

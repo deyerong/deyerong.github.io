@@ -96,6 +96,38 @@ body.locked{overflow:hidden;}
 .wm-lite i{position:absolute;right:12px;bottom:9px;font-style:normal;font-size:12px;
   color:rgba(0,0,0,.45);letter-spacing:.04em;
   background:rgba(255,255,255,.55);padding:2px 7px;border-radius:3px;}
+
+/* ---------- Markdown 文档视图 ----------
+   与 PDF 相似的形式：同一张白纸（.page-wrap）、同一层水印（.wm），
+   区别只是内容为连续排版，没有分页。 */
+.doc-md{width:min(860px, calc(100% - 32px));}
+.doc-body{padding:46px 54px 58px;font-size:15.5px;line-height:1.9;color:#22211f;
+  overflow-wrap:break-word;}
+.doc-body h1,.doc-body h2,.doc-body h3,.doc-body h4{line-height:1.4;margin:1.5em 0 .6em;}
+.doc-body h1{font-size:24px;margin-top:.2em;border-bottom:2px solid #e5e2db;padding-bottom:10px;}
+.doc-body h2{font-size:20px;}
+.doc-body h3{font-size:17px;}
+.doc-body p{margin:.55em 0;}
+.doc-body ul,.doc-body ol{margin:.55em 0;padding-left:1.6em;}
+.doc-body li{margin:.25em 0;}
+.doc-body strong{font-weight:700;}
+.doc-body blockquote{border-left:3px solid #c9c5bd;margin:.8em 0;padding:2px 16px;
+  color:#5c5952;background:#faf9f7;}
+.doc-body hr{border:0;border-top:1px solid #e5e2db;margin:1.6em 0;}
+.doc-body table{border-collapse:collapse;width:100%;margin:.9em 0;font-size:14px;display:block;
+  overflow-x:auto;}
+.doc-body th,.doc-body td{border:1px solid #d8d5cf;padding:6px 10px;text-align:left;}
+.doc-body th{background:#f4f2ee;font-weight:600;white-space:nowrap;}
+.doc-body tr:nth-child(2n) td{background:#fbfaf8;}
+.doc-body code{background:#f1efe9;border:1px solid #e2dfd9;border-radius:4px;
+  padding:1px 5px;font-size:13.5px;font-family:ui-monospace,Consolas,monospace;}
+.doc-body pre{background:#f4f2ee;border:1px solid #e2dfd9;border-radius:8px;
+  padding:12px 16px;overflow-x:auto;margin:.8em 0;}
+.doc-body pre code{background:none;border:0;padding:0;}
+.doc-body img{max-width:100%;}
+/* md 视图没有页概念：隐藏页码跳转与缩放控件 */
+body.md-view #zoomOut,body.md-view #zoomIn,body.md-view #zoomLabel,
+body.md-view #pageJump,body.md-view #pageTotal,body.md-view .bar-sep{display:none;}
 .reader-hint{position:absolute;left:0;right:0;bottom:0;padding:10px;text-align:center;
   font-size:12px;color:#5f5c56;pointer-events:none;}
 
@@ -185,13 +217,14 @@ body.locked{overflow:hidden;}
   </div>
 </div>
 
+<script src="vendor/marked.min.js"></script>
 <script type="module">
 import * as pdfjsLib from './vendor/pdf.min.js';
 pdfjsLib.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.js';
 
 const AUTH = [{"i": 0, "姓名": "李庆妍", "备注": "", "salt": "nX0LwQqn9IjRHtorwJEdYQ==", "iter": 200000, "hash": "vVNO0HbP6drhT5q9B9eQq1R8dD6ZctuZTlFefFaesF0=", "devices": []}, {"i": 1, "姓名": "叶文凯", "备注": "朋友", "salt": "r8kq7z8r5erm0UN8yiPrFA==", "iter": 200000, "hash": "OsiMr+7uzNa7wNxFmTEJGy4lU0dPRjc2ioccJ4wKToY=", "devices": []}, {"i": 2, "姓名": "李晓青", "备注": "朋友", "salt": "/YmBMm+PFCJK+DwD5+If4Q==", "iter": 200000, "hash": "JJVTxY3hBaZREa3914sC9YVFiVrE9sTRHJzoa8rJ4Lc=", "devices": []}];
-const MANIFEST = {"0": [{"id": "英语期末复习题目合集", "标题": "英语期末复习题目合集", "说明": "", "enc": "f/英语期末复习题目合集-00.bin", "salt": "qlBuIZp6mRniixzz+JHhLw==", "nonce": "Acfd/UvNbo4Rr66m", "bytes": 2461628}, {"id": "摘录卷01_标注版", "标题": "摘录卷01_标注版", "说明": "", "enc": "f/摘录卷01_标注版-00.bin", "salt": "9f0qsE6DvnfPI+xBY5paGQ==", "nonce": "AGqaF/HJZDBoH4wb", "bytes": 495499}, {"id": "题型统计表", "标题": "题型统计表", "说明": "", "enc": "f/题型统计表-00.bin", "salt": "XrE75hRt+vW1I9Z3NCdCEQ==", "nonce": "WeMCxhMGZ1GrBluW", "bytes": 269458}], "1": [{"id": "英语期末复习题目合集", "标题": "英语期末复习题目合集", "说明": "", "enc": "f/英语期末复习题目合集-01.bin", "salt": "WvoI7ntNOhGSNA6FWJNStA==", "nonce": "kHybigZAAB+AinSv", "bytes": 2461628}, {"id": "摘录卷01_标注版", "标题": "摘录卷01_标注版", "说明": "", "enc": "f/摘录卷01_标注版-01.bin", "salt": "DP4KwalHA7TOftAzGGkhDg==", "nonce": "78FBjwjrYTC1lie7", "bytes": 495499}, {"id": "题型统计表", "标题": "题型统计表", "说明": "", "enc": "f/题型统计表-01.bin", "salt": "80OT/eFsQ/YUQS4+B7A7IQ==", "nonce": "LNK+oiEL7wv3xIeH", "bytes": 269458}], "2": [{"id": "英语期末复习题目合集", "标题": "英语期末复习题目合集", "说明": "", "enc": "f/英语期末复习题目合集-02.bin", "salt": "n8pNGDJ+SeTcVBpYAlHmpg==", "nonce": "80DlI8Cv5laRjhJA", "bytes": 2461628}, {"id": "摘录卷01_标注版", "标题": "摘录卷01_标注版", "说明": "", "enc": "f/摘录卷01_标注版-02.bin", "salt": "SKvWa7iLBk62incJrD4cMg==", "nonce": "BLV2k9rs47V0mSoM", "bytes": 495499}, {"id": "题型统计表", "标题": "题型统计表", "说明": "", "enc": "f/题型统计表-02.bin", "salt": "+x4L7eI+YJ1RsTP7DDHryQ==", "nonce": "X5rCqtRY7vFfSK2c", "bytes": 269458}]};
-const FILES = [{"id": "英语期末复习题目合集", "标题": "英语期末复习题目合集", "说明": ""}, {"id": "摘录卷01_标注版", "标题": "摘录卷01_标注版", "说明": ""}, {"id": "题型统计表", "标题": "题型统计表", "说明": ""}];
+const MANIFEST = {"0": [{"id": "英语期末复习题目合集", "标题": "英语期末复习题目合集", "说明": "", "type": "pdf", "enc": "f/英语期末复习题目合集-00.bin", "salt": "7X/nu2k5L3DZncCLoFKuAQ==", "nonce": "1SPD4XakovySkZKY", "bytes": 2461628}, {"id": "摘录卷01_标注版", "标题": "摘录卷01_标注版", "说明": "", "type": "pdf", "enc": "f/摘录卷01_标注版-00.bin", "salt": "Tb3C1Ccl0TCbrROrFGHn8w==", "nonce": "82VJV7rnpFYP+olq", "bytes": 524457}, {"id": "题型统计表", "标题": "题型统计表", "说明": "", "type": "pdf", "enc": "f/题型统计表-00.bin", "salt": "C7XiQyiPL46R+RxNurjSdg==", "nonce": "SnQpd9Yw0s1LZl+W", "bytes": 269458}, {"id": "工程力学期末题库", "标题": "工程力学期末题库", "说明": "", "type": "pdf", "enc": "f/工程力学期末题库-00.bin", "salt": "WNYMO3AmZR0yqyWHFvqSKQ==", "nonce": "psbg/BE8jVY3s6aP", "bytes": 2242494}, {"id": "工程力学期末预测卷", "标题": "工程力学期末预测卷", "说明": "", "type": "pdf", "enc": "f/工程力学期末预测卷-00.bin", "salt": "piC36BSD9hbYcCdPqfv3zg==", "nonce": "CWvZjEV5/JGpU+yA", "bytes": 292543}, {"id": "大学物理期末题库", "标题": "大学物理期末题库", "说明": "", "type": "md", "enc": "f/大学物理期末题库-00.bin", "salt": "R+6khP1pNhvHye+QdyB6Mg==", "nonce": "8r8vy/DeFQyxnxgh", "bytes": 37013}], "1": [{"id": "英语期末复习题目合集", "标题": "英语期末复习题目合集", "说明": "", "type": "pdf", "enc": "f/英语期末复习题目合集-01.bin", "salt": "ayUl4jeoGfIESFct4pbmNg==", "nonce": "yQ6oKSJzACZyk2me", "bytes": 2461628}, {"id": "摘录卷01_标注版", "标题": "摘录卷01_标注版", "说明": "", "type": "pdf", "enc": "f/摘录卷01_标注版-01.bin", "salt": "JgV3l+a5FD0q4goM0PB9Bw==", "nonce": "iAfhmdyxR1NV8Ccp", "bytes": 524457}, {"id": "题型统计表", "标题": "题型统计表", "说明": "", "type": "pdf", "enc": "f/题型统计表-01.bin", "salt": "tS48Gs8BczzC+Grj2Z2I/w==", "nonce": "sSV9sWYwV0JRDdvC", "bytes": 269458}, {"id": "工程力学期末题库", "标题": "工程力学期末题库", "说明": "", "type": "pdf", "enc": "f/工程力学期末题库-01.bin", "salt": "+PPQyhGZ/uVhLUca5AVzLA==", "nonce": "ZaXUZPfhGQ7MjyFq", "bytes": 2242494}, {"id": "工程力学期末预测卷", "标题": "工程力学期末预测卷", "说明": "", "type": "pdf", "enc": "f/工程力学期末预测卷-01.bin", "salt": "eF1FnodH1xFxL+lBfIoTgA==", "nonce": "cJQLz4ML2PeTtTQD", "bytes": 292543}, {"id": "大学物理期末题库", "标题": "大学物理期末题库", "说明": "", "type": "md", "enc": "f/大学物理期末题库-01.bin", "salt": "bVtW1ZL8rC47L9//cdLdSQ==", "nonce": "h4eu4Zf4mmVnEsAt", "bytes": 37013}], "2": [{"id": "英语期末复习题目合集", "标题": "英语期末复习题目合集", "说明": "", "type": "pdf", "enc": "f/英语期末复习题目合集-02.bin", "salt": "toUbHHOb4qwYE5ycTcHZhg==", "nonce": "IBe9ryUw5Pa+5NKy", "bytes": 2461628}, {"id": "摘录卷01_标注版", "标题": "摘录卷01_标注版", "说明": "", "type": "pdf", "enc": "f/摘录卷01_标注版-02.bin", "salt": "tEcIvt0SIQewBdXEY4tKbw==", "nonce": "Gjq3NjeyR+PUekq7", "bytes": 524457}, {"id": "题型统计表", "标题": "题型统计表", "说明": "", "type": "pdf", "enc": "f/题型统计表-02.bin", "salt": "rKNNal949Kd0hZGodI+2ZQ==", "nonce": "BLt+1pGAeNcJdUJu", "bytes": 269458}, {"id": "工程力学期末题库", "标题": "工程力学期末题库", "说明": "", "type": "pdf", "enc": "f/工程力学期末题库-02.bin", "salt": "mAxMv2aQURX5pkOrsRlZdw==", "nonce": "LHknWKPQqBozA4oe", "bytes": 2242494}, {"id": "工程力学期末预测卷", "标题": "工程力学期末预测卷", "说明": "", "type": "pdf", "enc": "f/工程力学期末预测卷-02.bin", "salt": "KUy5ZysNjs7gFCwGgRpEsA==", "nonce": "d37UM+oN5EVNUADR", "bytes": 292543}, {"id": "大学物理期末题库", "标题": "大学物理期末题库", "说明": "", "type": "md", "enc": "f/大学物理期末题库-02.bin", "salt": "PDX3nUbHPafPIU/KwKVhbw==", "nonce": "QnIsSCg7mIqG1rbp", "bytes": 37013}]};
+const FILES = [{"id": "英语期末复习题目合集", "标题": "英语期末复习题目合集", "说明": "", "type": "pdf"}, {"id": "摘录卷01_标注版", "标题": "摘录卷01_标注版", "说明": "", "type": "pdf"}, {"id": "题型统计表", "标题": "题型统计表", "说明": "", "type": "pdf"}, {"id": "工程力学期末题库", "标题": "工程力学期末题库", "说明": "", "type": "pdf"}, {"id": "工程力学期末预测卷", "标题": "工程力学期末预测卷", "说明": "", "type": "pdf"}, {"id": "大学物理期末题库", "标题": "大学物理期末题库", "说明": "", "type": "md"}];
 
 const $ = s => document.querySelector(s);
 const gate = $('#gate'), app = $('#app'), pagesEl = $('#pages'), menuList = $('#menuList');
@@ -300,7 +333,7 @@ function enter(person, key){
 
 function renderMenu(){
   menuList.innerHTML = CURRENT_FILES.map(f =>
-    `<button class="menu-item" data-id="${f.id}">${f.标题}<small>${(f.bytes/1048576).toFixed(1)} MB</small></button>`
+    `<button class="menu-item" data-id="${f.id}">${f.标题}<small>${fmtSize(f.bytes)}</small></button>`
   ).join('');
   menuList.querySelectorAll('.menu-item').forEach(b => {
     b.onclick = () => openFile(b.dataset.id);
@@ -323,7 +356,10 @@ async function openFile(id){
   try{
     const buf = await fetch(entry.enc, {cache:'no-store'}).then(r=>r.arrayBuffer());
     const plain = await decryptBytes(new Uint8Array(buf), entry);
+    if(entry.type === 'md') return openMarkdown(entry, plain);
+
     const doc = await pdfjsLib.getDocument({data: plain}).promise;
+    document.body.classList.remove('md-view');
     RENDER = {doc:doc, scale:BASE_SCALE, pending:new Set(), done:new Set()};
 
     // 先取第一页尺寸，其余按同尺寸估算占位
@@ -354,6 +390,38 @@ async function openFile(id){
   }catch(e){
     pagesEl.innerHTML = '<div style="color:#e89a86;padding:60px;font-size:14px;">打开失败：'+e.message+'</div>';
   }
+}
+
+// ---------- Markdown 文档 ----------
+// 与 PDF 同一张白纸、同一层满页水印；内容是连续排版，没有分页。
+function fmtSize(n){
+  return n >= 1048576 ? (n/1048576).toFixed(1) + ' MB'
+                      : Math.max(1, Math.round(n/1024)) + ' KB';
+}
+
+function openMarkdown(entry, plain){
+  RENDER = {doc:null, scale:BASE_SCALE, pending:new Set(), done:new Set()};
+  document.body.classList.add('md-view');
+
+  const text = new TextDecoder('utf-8').decode(plain);
+  let html;
+  try{
+    html = marked.parse(text, {mangle:false, headerIds:false});
+  }catch(e){
+    html = '<pre>' + escXml(text) + '</pre>';
+  }
+
+  const wrap = document.createElement('div');
+  wrap.className = 'page-wrap doc-md';
+  const body = document.createElement('div');
+  body.className = 'doc-body';
+  body.innerHTML = html;
+  wrap.appendChild(body);
+
+  pagesEl.innerHTML = '';
+  pagesEl.appendChild(wrap);
+  $('#pageTotal').textContent = '';
+  overlayWatermark(wrap, CURRENT.姓名);
 }
 
 // 渲染滚动视野附近的页
@@ -530,7 +598,7 @@ function renderPickerList(q){
     || (f.说明||'').toLowerCase().includes(s)
     || (f.id||'').toLowerCase().includes(s));
   pickerList.innerHTML = hits.length ? hits.map(f =>
-    `<button class="picker-item" data-id="${f.id}"><span>${f.标题}</span><small>${(f.bytes/1048576).toFixed(1)} MB</small></button>`
+    `<button class="picker-item" data-id="${f.id}"><span>${f.标题}</span><small>${fmtSize(f.bytes)}</small></button>`
   ).join('') : '<div class="picker-empty">没有匹配的文件</div>';
   pickerList.querySelectorAll('.picker-item').forEach(b => {
     b.onclick = () => { closePicker(); openFile(b.dataset.id); };
