@@ -300,14 +300,114 @@ def build_share():
     }
 
 
-def render_page(auth, files, manifest):
-    """生成 share/index.html。"""
+# ------------------------------------------------------------------ 离线单文件包
+
+LIB_DIR = os.path.join(EDIT, "离线库")          # pdf.js v3 legacy UMD（离线专用）
+OFFLINE_OUT = os.path.join(SRC_DIR, "离线包")   # 输出目录（分享文件/ 已 gitignore）
+
+
+def build_offline(name, out_path=None):
+    """为一位授权人生成离线单文件 HTML：密钥门 + 全部密文内嵌 + 满页水印。
+
+    与线上版的差别：
+      - 库用 PDF.js v3 legacy UMD（经典脚本 + 主线程渲染），不依赖
+        import/Worker/fetch —— file:// 和微信转发的 content:// 都能跑
+      - 设备绑定剥掉（文件已在对方设备里，绑定没有意义）
+      - 只内嵌该授权人自己的密文，其他人完全不存在于文件里
+    """
+    conf = load_conf()
+    people = [p for p in conf["授权人"] if p.get("启用", True)]
+    person = next((p for p in people if p["姓名"] == name), None)
+    if not person:
+        raise SystemExit("没有这个授权人：%s" % name)
+    pi = people.index(person)
+
+    files = [f for f in conf["文件"]
+             if os.path.isfile(os.path.join(SRC_DIR, f["源"]))]
+    if not files:
+        raise SystemExit("没有可用文件。")
+
+    entries, data_map = [], {}
+    for f in files:
+        src = os.path.join(SRC_DIR, f["源"])
+        with open(src, "rb") as fh:
+            plain = fh.read()
+        fname = "%s-%02d.bin" % (f["id"], pi)
+        bin_path = os.path.join(SHARE, "f", fname)
+        blob = None
+        if os.path.isfile(bin_path):
+            with open(bin_path, "rb") as fh:
+                cand = fh.read()
+            # 复用线上密文前先验证它能被当前密钥解开（源文件可能已更新）
+            try:
+                if decrypt_for(person, cand) == plain:
+                    blob = cand
+            except Exception:
+                blob = None
+        if blob is None:
+            blob, _ = encrypt_for(person, plain)
+            log("  ! %s 线上密文缺失或过期，已重新加密（仅内嵌，不写线上）" % fname)
+        data_map["f/" + fname] = b64e(blob)
+        entries.append({
+            "id": f["id"],
+            "标题": f["标题"],
+            "说明": f.get("说明", ""),
+            "type": f.get("类型", "pdf"),
+            "enc": "f/" + fname,
+            "salt": b64e(blob[:16]),
+            "nonce": b64e(blob[16:28]),
+            "bytes": len(plain),
+        })
+
+    salt = b64d(person["盐"])
+    auth = [{
+        "i": 0,
+        "姓名": person["姓名"],
+        "备注": person.get("备注", ""),
+        "salt": person["盐"],
+        "iter": person.get("迭代", PBKDF2_ITER),
+        "hash": b64e(pbkdf2(person["密钥明文"], salt, person.get("迭代", PBKDF2_ITER))),
+        "devices": [],   # 离线包不绑设备
+    }]
+
+    libs = {}
+    for key, path in [
+        ("marked", os.path.join(SHARE, "vendor", "marked.min.js")),
+        ("pdfLib", os.path.join(LIB_DIR, "pdf.min.js")),
+        ("pdfWorker", os.path.join(LIB_DIR, "pdf.worker.min.js")),
+    ]:
+        if not os.path.isfile(path):
+            raise SystemExit("缺少库文件：%s" % path)
+        with open(path, "rb") as fh:
+            libs[key] = b64e(fh.read())
+
+    offline = {"libs": libs, "data": data_map}
+    html = render_page(auth, conf["文件"], {"0": entries}, offline=offline)
+    html = html.replace("<title>朋友的文件 · 德业荣的照片墙</title>",
+                        "<title>分享文件 · 离线版（%s）</title>" % person["姓名"])
+
+    os.makedirs(OFFLINE_OUT, exist_ok=True)
+    if not out_path:
+        out_path = os.path.join(OFFLINE_OUT, "离线题库_%s.html" % person["姓名"])
+    with open(out_path, "w", encoding="utf-8") as fh:
+        fh.write(html)
+    return out_path, len(entries), os.path.getsize(out_path)
+
+
+def render_page(auth, files, manifest, offline=None):
+    """生成 share/index.html。offline 非 None 时生成离线单文件版。"""
     import importlib.util
     spec = importlib.util.spec_from_file_location("pw", WATERMARK_PY)
     pw = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(pw)
 
+    if offline:
+        boot = "window.__OFFLINE__ = " + json.dumps(offline, ensure_ascii=False) + ";"
+    else:
+        boot = "window.__OFFLINE__ = null;"
+
     page = PAGE_HTML
+    page = page.replace("__OFFLINE_BOOT__", boot)
     page = page.replace("__AUTH__", json.dumps(auth, ensure_ascii=False))
     page = page.replace("__MANIFEST__", json.dumps(manifest, ensure_ascii=False))
     page = page.replace("__FILES__", json.dumps(
@@ -473,8 +573,9 @@ body.md-view #pageJump,body.md-view #pageTotal,body.md-view .bar-sep{display:non
 @media (max-width:760px){
   .wrap{flex-direction:column;}
   .menu{width:auto;height:auto;max-height:168px;border-right:0;border-bottom:1px solid var(--line);}
-  .bar{padding:10px 14px;}
+  .bar{padding:10px 14px;gap:10px;}
   .bar-title span{display:none;}
+  .bar-who{display:none;}
 }
 </style>
 </head>
@@ -538,10 +639,32 @@ body.md-view #pageJump,body.md-view #pageTotal,body.md-view .bar-sep{display:non
   </div>
 </div>
 
+<script>__OFFLINE_BOOT__</script>
 <script src="vendor/marked.min.js"></script>
 <script type="module">
-import * as pdfjsLib from './vendor/pdf.min.js';
-pdfjsLib.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.js';
+const OFFLINE = window.__OFFLINE__;
+if(!(window.crypto && window.crypto.subtle)){
+  // 只有非安全上下文才会缺 WebCrypto（正常浏览器打开 file:// 不会走到这）
+  document.body.innerHTML = '<div style="max-width:520px;margin:18vh auto;padding:0 24px;'
+    +'font:15px/2 sans-serif;color:#eee;">此文件需要用标准浏览器打开：在微信里请点右上角「…」→'
+    +'「用其他应用打开」→ 选择 Chrome / 系统浏览器。</div>';
+  throw new Error('WebCrypto unavailable');
+}
+let pdfjsLib;
+if (OFFLINE){
+  // 离线包：三个库以 base64 内嵌，注入为经典脚本执行。
+  // 不走 import / Worker / fetch —— file:// 和微信转发的 content:// 都能跑。
+  // worker UMD 会挂 window.pdfjsWorker，PDF.js 检测到后自动走主线程渲染。
+  for (const k of ['marked', 'pdfLib', 'pdfWorker']){
+    const el = document.createElement('script');
+    el.textContent = new TextDecoder().decode(b64ToBytes(OFFLINE.libs[k]));
+    document.head.appendChild(el);
+  }
+  pdfjsLib = window.pdfjsLib;
+} else {
+  pdfjsLib = await import('./vendor/pdf.min.js');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.js';
+}
 
 const AUTH = __AUTH__;
 const MANIFEST = __MANIFEST__;
@@ -675,8 +798,11 @@ async function openFile(id){
   pagesEl.innerHTML = '<div style="color:#6f6c66;padding:60px;font-size:14px;">正在解密…</div>';
 
   try{
-    const buf = await fetch(entry.enc, {cache:'no-store'}).then(r=>r.arrayBuffer());
-    const plain = await decryptBytes(new Uint8Array(buf), entry);
+    // 离线包：密文 base64 内嵌在页面里；线上：现场 fetch 加密文件
+    const buf = OFFLINE && OFFLINE.data[entry.enc]
+      ? b64ToBytes(OFFLINE.data[entry.enc])
+      : new Uint8Array(await fetch(entry.enc, {cache:'no-store'}).then(r=>r.arrayBuffer()));
+    const plain = await decryptBytes(buf, entry);
     if(entry.type === 'md') return openMarkdown(entry, plain);
 
     const doc = await pdfjsLib.getDocument({data: plain}).promise;
@@ -965,6 +1091,14 @@ if __name__ == "__main__":
         src = args[i+1]
         f, isnew = add_file(src)
         print(("已登记：%s" % f["标题"]) if isnew else ("已存在：%s" % f["标题"]))
+
+    elif "--offline" in args:
+        i = args.index("--offline")
+        name = args[i+1] if len(args) > i+1 else ""
+        out = args[i+2] if len(args) > i+2 and not args[i+2].startswith("--") else None
+        path, n, size = build_offline(name, out)
+        print("离线包已生成：%s（%d 份文件，%.1f MB）" % (path, n, size / 1048576.0))
+        print("发给对方：微信传文件 → 手机上「用浏览器打开」→ 输入密钥 + 姓名")
 
     else:
         r = build_share()

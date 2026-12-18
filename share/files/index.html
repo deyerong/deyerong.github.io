@@ -152,8 +152,9 @@ body.md-view #pageJump,body.md-view #pageTotal,body.md-view .bar-sep{display:non
 @media (max-width:760px){
   .wrap{flex-direction:column;}
   .menu{width:auto;height:auto;max-height:168px;border-right:0;border-bottom:1px solid var(--line);}
-  .bar{padding:10px 14px;}
+  .bar{padding:10px 14px;gap:10px;}
   .bar-title span{display:none;}
+  .bar-who{display:none;}
 }
 </style>
 </head>
@@ -217,13 +218,35 @@ body.md-view #pageJump,body.md-view #pageTotal,body.md-view .bar-sep{display:non
   </div>
 </div>
 
+<script>window.__OFFLINE__ = null;</script>
 <script src="vendor/marked.min.js"></script>
 <script type="module">
-import * as pdfjsLib from './vendor/pdf.min.js';
-pdfjsLib.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.js';
+const OFFLINE = window.__OFFLINE__;
+if(!(window.crypto && window.crypto.subtle)){
+  // 只有非安全上下文才会缺 WebCrypto（正常浏览器打开 file:// 不会走到这）
+  document.body.innerHTML = '<div style="max-width:520px;margin:18vh auto;padding:0 24px;'
+    +'font:15px/2 sans-serif;color:#eee;">此文件需要用标准浏览器打开：在微信里请点右上角「…」→'
+    +'「用其他应用打开」→ 选择 Chrome / 系统浏览器。</div>';
+  throw new Error('WebCrypto unavailable');
+}
+let pdfjsLib;
+if (OFFLINE){
+  // 离线包：三个库以 base64 内嵌，注入为经典脚本执行。
+  // 不走 import / Worker / fetch —— file:// 和微信转发的 content:// 都能跑。
+  // worker UMD 会挂 window.pdfjsWorker，PDF.js 检测到后自动走主线程渲染。
+  for (const k of ['marked', 'pdfLib', 'pdfWorker']){
+    const el = document.createElement('script');
+    el.textContent = new TextDecoder().decode(b64ToBytes(OFFLINE.libs[k]));
+    document.head.appendChild(el);
+  }
+  pdfjsLib = window.pdfjsLib;
+} else {
+  pdfjsLib = await import('./vendor/pdf.min.js');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.js';
+}
 
 const AUTH = [{"i": 0, "姓名": "李庆妍", "备注": "", "salt": "nX0LwQqn9IjRHtorwJEdYQ==", "iter": 200000, "hash": "vVNO0HbP6drhT5q9B9eQq1R8dD6ZctuZTlFefFaesF0=", "devices": []}, {"i": 1, "姓名": "叶文凯", "备注": "朋友", "salt": "r8kq7z8r5erm0UN8yiPrFA==", "iter": 200000, "hash": "OsiMr+7uzNa7wNxFmTEJGy4lU0dPRjc2ioccJ4wKToY=", "devices": []}, {"i": 2, "姓名": "李晓青", "备注": "朋友", "salt": "/YmBMm+PFCJK+DwD5+If4Q==", "iter": 200000, "hash": "JJVTxY3hBaZREa3914sC9YVFiVrE9sTRHJzoa8rJ4Lc=", "devices": []}];
-const MANIFEST = {"0": [{"id": "英语期末复习题目合集", "标题": "英语期末复习题目合集", "说明": "", "type": "pdf", "enc": "f/英语期末复习题目合集-00.bin", "salt": "7X/nu2k5L3DZncCLoFKuAQ==", "nonce": "1SPD4XakovySkZKY", "bytes": 2461628}, {"id": "摘录卷01_标注版", "标题": "摘录卷01_标注版", "说明": "", "type": "pdf", "enc": "f/摘录卷01_标注版-00.bin", "salt": "Tb3C1Ccl0TCbrROrFGHn8w==", "nonce": "82VJV7rnpFYP+olq", "bytes": 524457}, {"id": "题型统计表", "标题": "题型统计表", "说明": "", "type": "pdf", "enc": "f/题型统计表-00.bin", "salt": "C7XiQyiPL46R+RxNurjSdg==", "nonce": "SnQpd9Yw0s1LZl+W", "bytes": 269458}, {"id": "工程力学期末题库", "标题": "工程力学期末题库", "说明": "", "type": "pdf", "enc": "f/工程力学期末题库-00.bin", "salt": "WNYMO3AmZR0yqyWHFvqSKQ==", "nonce": "psbg/BE8jVY3s6aP", "bytes": 2242494}, {"id": "工程力学期末预测卷", "标题": "工程力学期末预测卷", "说明": "", "type": "pdf", "enc": "f/工程力学期末预测卷-00.bin", "salt": "piC36BSD9hbYcCdPqfv3zg==", "nonce": "CWvZjEV5/JGpU+yA", "bytes": 292543}, {"id": "大学物理期末题库", "标题": "大学物理期末题库", "说明": "", "type": "md", "enc": "f/大学物理期末题库-00.bin", "salt": "R+6khP1pNhvHye+QdyB6Mg==", "nonce": "8r8vy/DeFQyxnxgh", "bytes": 37013}], "1": [{"id": "英语期末复习题目合集", "标题": "英语期末复习题目合集", "说明": "", "type": "pdf", "enc": "f/英语期末复习题目合集-01.bin", "salt": "ayUl4jeoGfIESFct4pbmNg==", "nonce": "yQ6oKSJzACZyk2me", "bytes": 2461628}, {"id": "摘录卷01_标注版", "标题": "摘录卷01_标注版", "说明": "", "type": "pdf", "enc": "f/摘录卷01_标注版-01.bin", "salt": "JgV3l+a5FD0q4goM0PB9Bw==", "nonce": "iAfhmdyxR1NV8Ccp", "bytes": 524457}, {"id": "题型统计表", "标题": "题型统计表", "说明": "", "type": "pdf", "enc": "f/题型统计表-01.bin", "salt": "tS48Gs8BczzC+Grj2Z2I/w==", "nonce": "sSV9sWYwV0JRDdvC", "bytes": 269458}, {"id": "工程力学期末题库", "标题": "工程力学期末题库", "说明": "", "type": "pdf", "enc": "f/工程力学期末题库-01.bin", "salt": "+PPQyhGZ/uVhLUca5AVzLA==", "nonce": "ZaXUZPfhGQ7MjyFq", "bytes": 2242494}, {"id": "工程力学期末预测卷", "标题": "工程力学期末预测卷", "说明": "", "type": "pdf", "enc": "f/工程力学期末预测卷-01.bin", "salt": "eF1FnodH1xFxL+lBfIoTgA==", "nonce": "cJQLz4ML2PeTtTQD", "bytes": 292543}, {"id": "大学物理期末题库", "标题": "大学物理期末题库", "说明": "", "type": "md", "enc": "f/大学物理期末题库-01.bin", "salt": "bVtW1ZL8rC47L9//cdLdSQ==", "nonce": "h4eu4Zf4mmVnEsAt", "bytes": 37013}], "2": [{"id": "英语期末复习题目合集", "标题": "英语期末复习题目合集", "说明": "", "type": "pdf", "enc": "f/英语期末复习题目合集-02.bin", "salt": "toUbHHOb4qwYE5ycTcHZhg==", "nonce": "IBe9ryUw5Pa+5NKy", "bytes": 2461628}, {"id": "摘录卷01_标注版", "标题": "摘录卷01_标注版", "说明": "", "type": "pdf", "enc": "f/摘录卷01_标注版-02.bin", "salt": "tEcIvt0SIQewBdXEY4tKbw==", "nonce": "Gjq3NjeyR+PUekq7", "bytes": 524457}, {"id": "题型统计表", "标题": "题型统计表", "说明": "", "type": "pdf", "enc": "f/题型统计表-02.bin", "salt": "rKNNal949Kd0hZGodI+2ZQ==", "nonce": "BLt+1pGAeNcJdUJu", "bytes": 269458}, {"id": "工程力学期末题库", "标题": "工程力学期末题库", "说明": "", "type": "pdf", "enc": "f/工程力学期末题库-02.bin", "salt": "mAxMv2aQURX5pkOrsRlZdw==", "nonce": "LHknWKPQqBozA4oe", "bytes": 2242494}, {"id": "工程力学期末预测卷", "标题": "工程力学期末预测卷", "说明": "", "type": "pdf", "enc": "f/工程力学期末预测卷-02.bin", "salt": "KUy5ZysNjs7gFCwGgRpEsA==", "nonce": "d37UM+oN5EVNUADR", "bytes": 292543}, {"id": "大学物理期末题库", "标题": "大学物理期末题库", "说明": "", "type": "md", "enc": "f/大学物理期末题库-02.bin", "salt": "PDX3nUbHPafPIU/KwKVhbw==", "nonce": "QnIsSCg7mIqG1rbp", "bytes": 37013}]};
+const MANIFEST = {"0": [{"id": "英语期末复习题目合集", "标题": "英语期末复习题目合集", "说明": "", "type": "pdf", "enc": "f/英语期末复习题目合集-00.bin", "salt": "3zDGzLBNfTHFEaeE9P01rA==", "nonce": "gBHbY8jv1EFNmq7I", "bytes": 2461628}, {"id": "摘录卷01_标注版", "标题": "摘录卷01_标注版", "说明": "", "type": "pdf", "enc": "f/摘录卷01_标注版-00.bin", "salt": "RMjfNmx7eFXJg4i0dkel9g==", "nonce": "gniUHjsJRFXzgC+a", "bytes": 524457}, {"id": "题型统计表", "标题": "题型统计表", "说明": "", "type": "pdf", "enc": "f/题型统计表-00.bin", "salt": "o3jeGAP8YjrIsehBvqWcGQ==", "nonce": "XZth4DEansaNy010", "bytes": 269458}, {"id": "工程力学期末题库", "标题": "工程力学期末题库", "说明": "", "type": "pdf", "enc": "f/工程力学期末题库-00.bin", "salt": "S5S1i6bnRvdMJ1QWK55IkQ==", "nonce": "AqN5LGlstw9gYgm1", "bytes": 2242494}, {"id": "工程力学期末预测卷", "标题": "工程力学期末预测卷", "说明": "", "type": "pdf", "enc": "f/工程力学期末预测卷-00.bin", "salt": "qBOqgh0HIiOsQ1OGrhaJUQ==", "nonce": "ioBMKSh9NEc8BdGI", "bytes": 292543}, {"id": "大学物理期末题库", "标题": "大学物理期末题库", "说明": "", "type": "md", "enc": "f/大学物理期末题库-00.bin", "salt": "djlUrUbZEuOz1/IRw95Hqw==", "nonce": "YFSMnwhFZ3g3QkFk", "bytes": 37013}], "1": [{"id": "英语期末复习题目合集", "标题": "英语期末复习题目合集", "说明": "", "type": "pdf", "enc": "f/英语期末复习题目合集-01.bin", "salt": "aefBztmrcCm/gF24GwDdKA==", "nonce": "hI7Hhz5R0i4AXf8e", "bytes": 2461628}, {"id": "摘录卷01_标注版", "标题": "摘录卷01_标注版", "说明": "", "type": "pdf", "enc": "f/摘录卷01_标注版-01.bin", "salt": "W0qq2T3IhL/EsPeOOZs5pA==", "nonce": "IeWWTqvmqkW4IKh7", "bytes": 524457}, {"id": "题型统计表", "标题": "题型统计表", "说明": "", "type": "pdf", "enc": "f/题型统计表-01.bin", "salt": "dgV/vOjAJW4zyB2vAO7o6w==", "nonce": "9yEibHSURV2ry4qB", "bytes": 269458}, {"id": "工程力学期末题库", "标题": "工程力学期末题库", "说明": "", "type": "pdf", "enc": "f/工程力学期末题库-01.bin", "salt": "i1lG5Ryte+ETiuxoafch5A==", "nonce": "+r8+fd18eGxiTVwU", "bytes": 2242494}, {"id": "工程力学期末预测卷", "标题": "工程力学期末预测卷", "说明": "", "type": "pdf", "enc": "f/工程力学期末预测卷-01.bin", "salt": "ptdse8G2L+52H05j6n1bZw==", "nonce": "Jk6vQRHVgoObzZgB", "bytes": 292543}, {"id": "大学物理期末题库", "标题": "大学物理期末题库", "说明": "", "type": "md", "enc": "f/大学物理期末题库-01.bin", "salt": "DfW/ukqWEkDeOba+YJtatw==", "nonce": "ydScrZhHbMIt8+La", "bytes": 37013}], "2": [{"id": "英语期末复习题目合集", "标题": "英语期末复习题目合集", "说明": "", "type": "pdf", "enc": "f/英语期末复习题目合集-02.bin", "salt": "qznx20Z14fDBvauHMmaEMQ==", "nonce": "NFuzVIa/7xICauK2", "bytes": 2461628}, {"id": "摘录卷01_标注版", "标题": "摘录卷01_标注版", "说明": "", "type": "pdf", "enc": "f/摘录卷01_标注版-02.bin", "salt": "sH4s2zHx9QvrFk4BQq7mRg==", "nonce": "RLUqjBCHZq+IXXNc", "bytes": 524457}, {"id": "题型统计表", "标题": "题型统计表", "说明": "", "type": "pdf", "enc": "f/题型统计表-02.bin", "salt": "mYK6yN5U3l928F+MVDGz5Q==", "nonce": "tvILxKq5vLYg59K0", "bytes": 269458}, {"id": "工程力学期末题库", "标题": "工程力学期末题库", "说明": "", "type": "pdf", "enc": "f/工程力学期末题库-02.bin", "salt": "o72b7ITLYsfJM78ZrkPplg==", "nonce": "foxgPmH8kNuUBZBl", "bytes": 2242494}, {"id": "工程力学期末预测卷", "标题": "工程力学期末预测卷", "说明": "", "type": "pdf", "enc": "f/工程力学期末预测卷-02.bin", "salt": "Gqq+VYFboXK96X7XErINQA==", "nonce": "+mz7WJ85B+O2hZ9M", "bytes": 292543}, {"id": "大学物理期末题库", "标题": "大学物理期末题库", "说明": "", "type": "md", "enc": "f/大学物理期末题库-02.bin", "salt": "xNVnWn1XleDpv03Q7bIwVg==", "nonce": "Is3JZMTVgYrCe1u5", "bytes": 37013}]};
 const FILES = [{"id": "英语期末复习题目合集", "标题": "英语期末复习题目合集", "说明": "", "type": "pdf"}, {"id": "摘录卷01_标注版", "标题": "摘录卷01_标注版", "说明": "", "type": "pdf"}, {"id": "题型统计表", "标题": "题型统计表", "说明": "", "type": "pdf"}, {"id": "工程力学期末题库", "标题": "工程力学期末题库", "说明": "", "type": "pdf"}, {"id": "工程力学期末预测卷", "标题": "工程力学期末预测卷", "说明": "", "type": "pdf"}, {"id": "大学物理期末题库", "标题": "大学物理期末题库", "说明": "", "type": "md"}];
 
 const $ = s => document.querySelector(s);
@@ -354,8 +377,11 @@ async function openFile(id){
   pagesEl.innerHTML = '<div style="color:#6f6c66;padding:60px;font-size:14px;">正在解密…</div>';
 
   try{
-    const buf = await fetch(entry.enc, {cache:'no-store'}).then(r=>r.arrayBuffer());
-    const plain = await decryptBytes(new Uint8Array(buf), entry);
+    // 离线包：密文 base64 内嵌在页面里；线上：现场 fetch 加密文件
+    const buf = OFFLINE && OFFLINE.data[entry.enc]
+      ? b64ToBytes(OFFLINE.data[entry.enc])
+      : new Uint8Array(await fetch(entry.enc, {cache:'no-store'}).then(r=>r.arrayBuffer()));
+    const plain = await decryptBytes(buf, entry);
     if(entry.type === 'md') return openMarkdown(entry, plain);
 
     const doc = await pdfjsLib.getDocument({data: plain}).promise;
